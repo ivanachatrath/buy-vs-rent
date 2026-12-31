@@ -34,6 +34,13 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(ROOT, "scenarios", "example.json"), "rb") as f:
                 return self._send(200, f.read())
         url = urlparse(self.path)
+        if url.path.startswith("/data/"):
+            rel = os.path.normpath(url.path.lstrip("/"))
+            full = os.path.join(ROOT, rel)
+            if rel.startswith("data" + os.sep) and rel.endswith(".json") and os.path.isfile(full):
+                with open(full, "rb") as f:
+                    return self._send(200, f.read())
+            return self._send(404, {"error": "not found"})
         if url.path == "/api/listings":
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
             try:

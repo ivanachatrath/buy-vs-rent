@@ -10,6 +10,10 @@ invested instead.
 
 It can also compare houses against each other (true cost of owning each one).
 
+Type a ZIP code and it fills in local data: property tax rate, typical home value and rent, and
+past home-price and rent growth. The mortgage rate starts at the current US average. It also shows
+how the answer changes if prices and rents grow slower or faster than you assume.
+
 ## How it works
 
 - `rentvsbuy/model.py` — month-by-month simulation of owning vs renting
@@ -19,6 +23,19 @@ It can also compare houses against each other (true cost of owning each one).
 - `web/index.html` — the website (on GitHub Pages it runs the same Python model in the browser)
 - `PLAN.md` — design, components and data sources
 - `publish_site.sh` — updates the live site after changes
+- `scripts/build_zip_data.py` — rebuilds `data/` (ZIP-code data and mortgage rate)
+
+## Data sources
+
+| Data | Source |
+|---|---|
+| Typical home value, past price growth | Zillow Home Value Index (ZHVI) by ZIP |
+| Typical rent, past rent growth | Zillow Observed Rent Index (ZORI) by ZIP |
+| Property tax rate | US Census ACS 5-year: median real estate taxes ÷ median home value (B25103, B25077) |
+| Mortgage rate | Freddie Mac 30-year fixed average, via FRED |
+
+Where a ZIP has no growth history, the median of nearby ZIP codes (same first three digits) is used.
+To refresh the data: `python3 scripts/build_zip_data.py` then `./publish_site.sh`.
 
 ## Run it on your computer
 

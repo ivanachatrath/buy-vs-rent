@@ -162,6 +162,25 @@
        white-space: nowrap; display: none; font-variant-numeric: tabular-nums; z-index: 2; }
   .tooltip .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
   .muted { color: var(--text-muted); font-weight: 400; }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; font-size: 10px; font-weight: 700;
+         background: var(--green-soft); color: var(--green-ink); vertical-align: 1px; white-space: nowrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
+  .chips button { border-radius: 999px; padding: 3px 11px; font-size: 13px; }
+  .chips button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .zip-card { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--green);
+       border-radius: 10px; padding: 10px 12px; margin: 8px 0 4px; font-size: 13px; }
+  .zip-card b { font-size: 14px; }
+  .zip-card .row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; color: var(--text-secondary); }
+  .zip-card .row span:last-child { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .zip-card .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .zip-card .acts button { font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+  .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+  @media (max-width: 700px) { .cases { grid-template-columns: minmax(0, 1fr); } }
+  .case { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); }
+  .case.mid { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+  .case .k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); font-weight: 700; }
+  .case .v { font-size: 17px; font-weight: 700; margin: 2px 0; }
+  .case .s { font-size: 12px; color: var(--text-secondary); }
   details summary { cursor: pointer; color: var(--blue-ink); margin-top: 10px; font-weight: 500; }
 </style>
 </head>
@@ -194,6 +213,7 @@
     <section class="panel" data-show="rentbuy both">
       <h2 id="rb-title">Net worth if you leave at the end of each year</h2>
       <div class="tabs" id="rb-tabs"></div>
+      <div class="cases" id="rb-cases"></div>
       <div class="legend">
         <span style="--c: var(--s1)">Buy</span>
         <span style="--c: var(--s2)">Rent</span>
@@ -301,6 +321,11 @@ const vclass = v => v === "CLOSE CALL" ? "CLOSE" : v;
 const round = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const usesRent = () => mode !== "houses";
+const STAYS = [3, 5, 7, 10, 20];
+let zipInfo = null, rates = null;                 // ZIP data for the current ZIP; national mortgage rate
+const filled = {};                                // "sec.key" -> where an auto-filled value came from
+const zipFiles = {};
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
 
 /* ---------- backend: local Python server, or the same Python model running in the browser ---------- */
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js";
@@ -385,9 +410,13 @@ function renderInputs() {
       else {
         const shown = unit === "%" ? round((v ?? 0) * 100, 3) : (v ?? 0);
         ctl = `<div class="inp" ${unit === "$" ? 'data-pre="$"' : `data-unit="${unit}"`}>` +
-              `<input type="number" id="${id}" value="${shown}" step="${step}" min="0"></div>`;
+              `<input type="number" id="${id}" value="${shown}" step="${step}" ${key === "appreciation" ? "" : 'min="0"'}></div>`;
       }
-      h += `<div class="field"><label for="${id}">${label}</label>${ctl}</div>`;
+      const tag = filled[sec + "." + key] ? `<span class="tag" title="${esc(filled[sec + "." + key])}">${esc(filled[sec + "." + key].split(":")[0])}</span>` : "";
+      h += `<div class="field"><label for="${id}">${label}${tag}</label>${ctl}</div>`;
+      if (key === "years") h += `<div class="chips" role="group" aria-label="Quick stay lengths">${STAYS.map(y =>
+        `<button data-stay="${y}" class="${Number(v) === y ? "on" : ""}">${y} yrs</button>`).join("")}</div>`;
+      if (key === "zip") h += `<div id="zip-card">${zipCardHtml()}</div>`;
     }
   }
   const opt = (vals, cur, label = v => v) => vals.map(v => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(label(v))}</option>`).join("");
@@ -402,7 +431,7 @@ function renderInputs() {
   h += listingEditor("for_sale", "Homes for sale", SALE_COLS, true);
   if (usesRent()) h += listingEditor("for_rent", "Homes for rent", RENT_COLS, false);
   h += `<p class="hint">Look up at least two of each in your ZIP on Zillow, Redfin or Realtor.com and type them in.
-        Sample data loaded — replace it with real listings, today's mortgage rate and your county's tax rate.</p>
+        Sample listings loaded — type a 5-digit ZIP above to fill in local tax and growth data.</p>
         <p><button id="reset">Reset to sample data</button></p>`;
   $("inputs").innerHTML = h;
 
@@ -414,9 +443,17 @@ function renderInputs() {
       else if (unit === "text") v = el.value;
       else if (unit === "select") v = Number(el.value);
       else { v = parseFloat(el.value); if (isNaN(v)) return; if (unit === "%") v = v / 100; }
-      setVal(sec, key, v); schedule();
+      setVal(sec, key, v);
+      if (filled[sec + "." + key]) { delete filled[sec + "." + key]; el.closest(".field").querySelector(".tag")?.remove(); }
+      if (key === "years") document.querySelectorAll("[data-stay]").forEach(b => b.classList.toggle("on", +b.dataset.stay === v));
+      if (key === "zip") zipChanged();
+      schedule();
     });
   }
+  document.querySelectorAll("[data-stay]").forEach(b => b.addEventListener("click", () => {
+    setVal("assumptions", "years", +b.dataset.stay); renderInputs(); run();
+  }));
+  bindZipCard();
   document.querySelectorAll("[data-list]").forEach(el => el.addEventListener("input", () => {
     const item = scenario[el.dataset.list][+el.dataset.i], key = el.dataset.key;
     const v = el.type === "number" ? (el.value === "" ? null : parseFloat(el.value)) : el.value;
@@ -492,10 +529,13 @@ function render() {
     r.combos.forEach(c => wins[c.verdict]++);
     const top = Object.entries(wins).sort((a, b) => b[1] - a[1])[0][0];
     const avgAdv = r.combos.reduce((s, c) => s + c.buy_advantage, 0) / r.combos.length;
-    hero += `<div class="hero"><div class="badge ${vclass(top)}">${top === "CLOSE CALL" ? "CLOSE" : top}</div><div>
+    const mixed = wins[top] * 2 <= r.combos.length && r.combos.length > 1;
+    const headline = mixed
+      ? `Mixed: buying wins ${wins.BUY}, renting wins ${wins.RENT}${wins["CLOSE CALL"] ? `, ${wins["CLOSE CALL"]} too close to call` : ""}`
+      : `${top === "BUY" ? "Buying wins" : top === "RENT" ? "Renting wins" : "It's a close call"} in ${wins[top]} of ${r.combos.length} pairings`;
+    hero += `<div class="hero"><div class="badge ${mixed ? "CLOSE" : vclass(top)}">${mixed ? "MIXED" : top === "CLOSE CALL" ? "CLOSE" : top}</div><div>
         <div class="eyebrow">Rent vs buy</div>
-        <div class="big">${top === "BUY" ? "Buying wins" : top === "RENT" ? "Renting wins" : "It's a close call"}
-          in ${wins[top]} of ${r.combos.length} pairings</div>
+        <div class="big">${headline}</div>
         <div class="sub">Staying ${r.years} years · on average buying leaves you
           ${money(Math.abs(avgAdv))} ${avgAdv >= 0 ? "richer" : "poorer"} than renting</div></div></div>`;
   }
@@ -516,7 +556,7 @@ function render() {
   $("h-tabs").innerHTML = mode === "houses" ? tabsHtml : "";
   document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { selected = +b.dataset.tab; render(); }));
 
-  if (usesRent() && d.rental) renderRentBuy(d);
+  if (usesRent() && d.rental) { renderRentBuy(d); renderCases(d); }
   if (mode !== "rentbuy") renderHouses();
   renderMonth1(d);
   renderUpfront(d);
@@ -538,6 +578,21 @@ function renderRentBuy(d) {
     d.years.map(y => `<tr><td>${y.year}</td><td>${money(y.home_value)}</td><td>${money(y.loan_balance)}</td>
       <td>${money(y.buyer_paid_to_date)}</td><td>${money(y.renter_paid_to_date)}</td><td>${money(y.buyer_net_worth)}</td>
       <td>${money(y.renter_net_worth)}</td><td>${money(y.buy_advantage)}</td></tr>`).join("") + "</tbody></table>";
+}
+
+function renderCases(d) {
+  const r = report, gc = d.growth_cases;
+  const one = (label, adv, be, verdictText, sub, mid) => `<div class="case ${mid ? "mid" : ""}">
+      <div class="k">${label}</div>
+      <div class="v">${adv >= 0 ? "Buying" : "Renting"} ahead by ${kmoney(Math.abs(adv))}</div>
+      <div class="s">${be ? "Break-even: year " + be : "No break-even within " + r.years + " yrs"}</div>
+      <div class="s">${sub}</div></div>`;
+  const desc = c => `Prices ${pct(c.appreciation)}/yr, rents ${pct(c.rent_increase)}/yr`;
+  $("rb-cases").innerHTML =
+    one("If growth is slower", gc.slower.buy_advantage, gc.slower.break_even_year, gc.slower.verdict, desc(gc.slower)) +
+    one("Your assumptions", d.buy_advantage, d.break_even_year, d.verdict,
+        `Prices ${pct(d.appreciation)}/yr, rents ${pct(d.rent_increase)}/yr`, true) +
+    one("If growth is faster", gc.faster.buy_advantage, gc.faster.break_even_year, gc.faster.verdict, desc(gc.faster));
 }
 
 function renderHouses() {
@@ -681,8 +736,100 @@ async function findListings() {
   } finally { const b = $("rc-find"); if (b) b.disabled = false; }
 }
 
+/* ---------- ZIP-code data ---------- */
+async function zipRecord(zip) {
+  const p = zip.slice(0, 3);
+  if (!(p in zipFiles)) {
+    try { const r = await fetch(`data/zip/${p}.json`); zipFiles[p] = r.ok ? await r.json() : {}; }
+    catch (e) { zipFiles[p] = {}; }
+  }
+  return zipFiles[p][zip] || null;
+}
+
+let zipTimer = null;
+function zipChanged() {
+  clearTimeout(zipTimer);
+  zipTimer = setTimeout(async () => {
+    const zip = String(scenario.zip || "").trim();
+    if (!/^\d{5}$/.test(zip)) { zipInfo = null; refreshZipCard(); return; }
+    const rec = await zipRecord(zip);
+    if (String(scenario.zip).trim() !== zip) return;          // typed on meanwhile
+    zipInfo = {zip, rec};
+    if (rec && rec.tax) {
+      setVal("buy_defaults", "property_tax_rate", rec.tax);
+      filled["buy_defaults.property_tax_rate"] = `ZIP ${zip}: median tax paid ÷ median home value (Census ACS)`;
+      const el = $("f-buy_defaults-property_tax_rate");
+      if (el) { el.value = round(rec.tax * 100, 3); markFilled(el, "buy_defaults.property_tax_rate"); }
+      run();
+    }
+    refreshZipCard();
+  }, 300);
+}
+
+function markFilled(el, k) {
+  const lab = el.closest(".field").querySelector("label");
+  lab.querySelector(".tag")?.remove();
+  lab.insertAdjacentHTML("beforeend", `<span class="tag" title="${esc(filled[k])}">${esc(filled[k].split(":")[0])}</span>`);
+}
+
+function zipCardHtml() {
+  if (!zipInfo) return "";
+  const {zip, rec} = zipInfo;
+  if (!rec) return `<div class="zip-card">No data for ZIP ${esc(zip)}. Enter the property tax rate and growth yourself.</div>`;
+  const row = (k, v) => v == null ? "" : `<div class="row"><span>${k}</span><span>${v}</span></div>`;
+  const g = [rec.pg5 != null && `${pct(rec.pg5)} (5 yr)`, rec.pg10 != null && `${pct(rec.pg10)} (10 yr)`,
+             rec.pg20 != null && `${pct(rec.pg20)} (20 yr)`].filter(Boolean).join(" · ");
+  return `<div class="zip-card"><b>${esc(rec.place || "ZIP " + zip)}</b>
+    ${rec.metro ? `<div class="muted" style="font-size:12px">${esc(rec.metro)}</div>` : ""}
+    ${row("Typical home value", rec.price ? money(rec.price) : null)}
+    ${row("Typical rent (all sizes)", rec.rent ? money(rec.rent) + "/mo" : null)}
+    ${row("Property tax rate", rec.tax ? pct(rec.tax, 2) : null)}
+    ${row("Past home price growth / yr", g || null)}
+    ${row("Past rent growth / yr", rec.rg5 != null ? `${pct(rec.rg5)} (5 yr)` : null)}
+    ${rec.note ? `<div class="hint" style="margin-top:4px">Note: ${esc(rec.note)}.</div>` : ""}
+    <div class="acts">
+      ${rec.pg10 != null ? `<button data-zip-use="appreciation">Use ${pct(rec.pg10)} price growth</button>` : ""}
+      ${rec.rg5 != null && usesRent() ? `<button data-zip-use="rent">Use ${pct(rec.rg5)} rent growth</button>` : ""}
+      ${rec.price ? `<button data-zip-use="typical">Add typical home${rec.rent && usesRent() ? " &amp; rental" : ""}</button>` : ""}
+    </div>
+    <div class="hint">Past growth isn't a promise — the future can differ. Sources: Zillow, US Census.</div></div>`;
+}
+
+function refreshZipCard() { const c = $("zip-card"); if (c) { c.innerHTML = zipCardHtml(); bindZipCard(); } }
+
+function bindZipCard() {
+  document.querySelectorAll("[data-zip-use]").forEach(b => b.addEventListener("click", () => {
+    const {zip, rec} = zipInfo, what = b.dataset.zipUse;
+    if (what === "appreciation") {
+      setVal("buy_defaults", "appreciation", rec.pg10);
+      filled["buy_defaults.appreciation"] = `ZIP ${zip}: past 10-year yearly growth (Zillow)`;
+    } else if (what === "rent") {
+      setVal("rent_defaults", "annual_increase", Math.max(0, rec.rg5));
+      filled["rent_defaults.annual_increase"] = `ZIP ${zip}: past 5-year yearly rent growth (Zillow)`;
+    } else {
+      scenario.for_sale.push({address: `Typical home in ${zip}`, price: rec.price, beds: null, sqft: null, hoa_monthly: 0, ages: {}});
+      if (rec.rent && usesRent()) scenario.for_rent.push({address: `Typical rental in ${zip}`, monthly_rent: rec.rent, beds: null, sqft: null});
+    }
+    renderInputs(); run();
+  }));
+}
+
+async function loadRates() {
+  if (rates === null) {
+    try { const r = await fetch("data/rates.json"); rates = r.ok ? await r.json() : false; } catch (e) { rates = false; }
+  }
+  if (rates && rates.mortgage_30y) {
+    setVal("buy_defaults", "interest_rate", rates.mortgage_30y);
+    const d = new Date(rates.as_of + "T12:00:00").toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
+    filled["buy_defaults.interest_rate"] = `US avg: Freddie Mac 30-year average, week of ${d}. Your own rate depends on credit score and down payment.`;
+  }
+}
+
 async function loadExample() {
   scenario = await api.example();
+  for (const k in filled) delete filled[k];
+  zipInfo = null;
+  await loadRates();
   selected = 0; rc.status = ""; renderInputs(); run();
 }
 window.addEventListener("resize", () => report && render());

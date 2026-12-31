@@ -1,5 +1,5 @@
 """Turn a scenario into a JSON-friendly report (used by the website)."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Dict, Optional
 
 from .compare import (build_assumptions, build_buy, build_rent, closest_rental, load_scenario,
@@ -15,6 +15,22 @@ def verdict(adv: float, price: float) -> str:
 
 def _rows(res):
     return [dict(asdict(r), buy_advantage=r.buy_advantage) for r in res.years]
+
+
+GROWTH_STEP = 0.01   # "slower" / "faster" cases move price growth and rent growth by 1 point
+
+
+def growth_cases(buy, rent, a):
+    """Same pairing with slower and faster home-price and rent growth."""
+    out = {}
+    for name, d in (("slower", -GROWTH_STEP), ("faster", GROWTH_STEP)):
+        res = simulate(replace(buy, appreciation=buy.appreciation + d),
+                       replace(rent, annual_increase=max(0.0, rent.annual_increase + d)), a)
+        out[name] = {"buy_advantage": res.final.buy_advantage, "break_even_year": res.break_even_year,
+                     "verdict": verdict(res.final.buy_advantage, buy.price),
+                     "appreciation": buy.appreciation + d,
+                     "rent_increase": max(0.0, rent.annual_increase + d)}
+    return out
 
 
 def build_report(sc: Dict, years: Optional[float] = None) -> Dict:
@@ -62,6 +78,8 @@ def build_report(sc: Dict, years: Optional[float] = None) -> Dict:
             "years": _rows(res), "break_even_year": res.break_even_year,
             "verdict": verdict(f.buy_advantage, sale["price"]) if rental else None,
             "buy_advantage": f.buy_advantage if rental else None,
+            "growth_cases": growth_cases(buy, rent, a) if rental else None,
+            "appreciation": buy.appreciation, "rent_increase": rent.annual_increase if rental else None,
         })
     homes.sort(key=lambda h: h["net_cost"])
     return {"zip": sc.get("zip"), "years": a.years, "investment_return": a.investment_return,

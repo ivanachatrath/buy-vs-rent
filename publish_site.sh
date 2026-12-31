@@ -9,6 +9,7 @@ mkdir -p "$SITE/rentvsbuy" "$SITE/scenarios"
 cp web/index.html "$SITE/index.html"
 cp rentvsbuy/__init__.py rentvsbuy/model.py rentvsbuy/compare.py rentvsbuy/report.py "$SITE/rentvsbuy/"
 cp scenarios/example.json "$SITE/scenarios/"
+cp -R data "$SITE/data"
 touch "$SITE/.nojekyll"
 cd "$SITE"
 git init -q -b gh-pages

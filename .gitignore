@@ -1,0 +1,8 @@
+.rentcast_key
+.cache/
+__pycache__/
+*.pyc
+amortization.csv
+.claude/
+_site/
+.DS_Store

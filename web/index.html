@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buy vs Rent</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f2f6fa; --surface-1: #ffffff; --surface-2: #f6f9fc; --border: #dfe7f0; --grid: #e9eff5;
+    --text-primary: #0d1b2a; --text-secondary: #46566a; --text-muted: #6f7f92;
+    --blue: #2a78d6; --blue-strong: #1c5cab; --blue-soft: #e3effc; --blue-ink: #184f95;
+    --green: #1baf7a; --green-strong: #0f8a5f; --green-soft: #e0f5ec; --green-ink: #0b6b49;
+    --s1: #2a78d6; --s2: #1baf7a; --s3: #6250d6; --s4: #eb6834;
+    --neutral-soft: #eef1f4; --neutral-ink: #46566a;
+    --warn-bg: #fff4d6; --warn-fg: #7a5200; --err-bg: #fdecea; --err-fg: #a1261b;
+    --shadow: 0 1px 2px rgba(16, 42, 80, .05), 0 6px 20px rgba(16, 42, 80, .06);
+    --header: linear-gradient(120deg, #1c5cab 0%, #2a78d6 45%, #1baf7a 100%);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d131a; --surface-1: #151e28; --surface-2: #1a2531; --border: #263445; --grid: #1f2b38;
+    --text-primary: #eef3f8; --text-secondary: #b7c3d0; --text-muted: #8494a6;
+    --blue: #3987e5; --blue-strong: #5598e7; --blue-soft: #16304f; --blue-ink: #9ec5f4;
+    --green: #199e70; --green-strong: #2cc48d; --green-soft: #12352a; --green-ink: #8fe0bf;
+    --s1: #3987e5; --s2: #199e70; --s3: #9085e9; --s4: #d95926;
+    --neutral-soft: #1f2b38; --neutral-ink: #b7c3d0;
+    --warn-bg: #33290f; --warn-fg: #f0cf7a; --err-bg: #3a1a17; --err-fg: #f2a59c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
+    --header: linear-gradient(120deg, #123f78 0%, #1c5cab 45%, #0f7a53 100%);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text-primary); }
+
+  /* header */
+  header { background: var(--header); color: #fff; padding: 22px 28px 20px; }
+  .head-row { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  header p { margin: 3px 0 0; color: rgba(255,255,255,.85); }
+  .head-controls { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+
+  /* segmented mode toggle */
+  .segmented { display: inline-flex; background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px;
+               backdrop-filter: blur(4px); }
+  .segmented button { border: 0; background: transparent; color: #fff; padding: 7px 16px; border-radius: 999px;
+                      font: inherit; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+  .segmented button:hover { background: rgba(255,255,255,.14); }
+  .segmented button[aria-pressed="true"] { background: #fff; color: var(--blue-strong); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  :root[data-theme="dark"] .segmented button[aria-pressed="true"] { background: #eef3f8; color: #123f78; }
+
+  /* switch toggle */
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .track { width: 40px; height: 22px; border-radius: 999px; background: #b9c6d4; position: relative;
+                   transition: background .18s; flex: none; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+                   border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .18s; }
+  .switch input:checked + .track { background: var(--green); }
+  .switch input:checked + .track::after { transform: translateX(18px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--blue); outline-offset: 2px; }
+  header .switch { color: #fff; font-weight: 500; }
+  header .switch .track { background: rgba(255,255,255,.3); }
+  header .switch input:checked + .track { background: rgba(255,255,255,.55); }
+
+  /* layout */
+  .layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 22px; padding: 22px 28px; align-items: start; }
+  .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+           box-shadow: var(--shadow); }
+  aside.panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    aside.panel { position: static; max-height: none; overflow: visible; }
+  }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
+  [hidden] { display: none !important; }
+  h2 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  main h2::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(var(--blue), var(--green)); }
+  h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--blue-ink);
+       margin: 20px 0 8px; font-weight: 700; }
+  h3:first-child { margin-top: 0; }
+
+  /* inputs */
+  .field { display: grid; grid-template-columns: 1fr 112px; align-items: center; gap: 8px; margin: 6px 0; }
+  .field label { color: var(--text-secondary); }
+  .field .switch { justify-self: end; }
+  .inp { position: relative; }
+  input, select { font: inherit; color: var(--text-primary); }
+  .inp input, .inp select, .card input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+       background: var(--surface-2); text-align: right; transition: border-color .15s, box-shadow .15s; }
+  .inp input:focus, .inp select:focus, .card input:focus { outline: none; border-color: var(--blue);
+       box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 22%, transparent); }
+  .inp[data-unit]::after { content: attr(data-unit); position: absolute; right: 9px; top: 50%;
+       transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+  .inp[data-unit] input { padding-right: 34px; }
+  .inp[data-pre]::before { content: attr(data-pre); position: absolute; left: 9px; top: 50%;
+       transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+  .inp[data-pre] input { padding-left: 20px; }
+  button { font: inherit; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+       border-radius: 8px; padding: 6px 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+  button:hover { border-color: var(--blue); }
+  button:disabled { opacity: .6; cursor: progress; }
+  button.primary { background: linear-gradient(120deg, var(--blue), var(--green)); color: #fff; border: 0;
+       font-weight: 600; padding: 8px 14px; width: 100%; }
+  button.primary:hover { filter: brightness(1.06); }
+  button.icon { padding: 1px 8px; color: var(--text-muted); background: transparent; }
+  .listings-head { display: flex; justify-content: space-between; align-items: center; margin: 20px 0 8px; }
+  .listings-head h2 { margin: 0; font-size: 15px; }
+  .card { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px;
+       border: 1px solid var(--border); border-left: 3px solid var(--c, var(--blue)); border-radius: 10px;
+       padding: 10px; margin-bottom: 8px; background: var(--surface-1); }
+  .card label { display: grid; gap: 2px; font-size: 11px; color: var(--text-muted); }
+  .card label.wide { grid-column: 1 / -1; padding-right: 28px; }
+  .card input { padding: 4px 6px; font-size: 13px; }
+  .card input[type=text] { text-align: left; }
+  .card .del { position: absolute; top: 6px; right: 6px; }
+  .hint { color: var(--text-muted); font-size: 12px; margin: 8px 0 0; }
+
+  /* hero */
+  .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+  .badge { font-size: 22px; font-weight: 800; padding: 12px 18px; border-radius: 12px; letter-spacing: .03em; text-align: center; min-width: 96px; }
+  .BUY { background: var(--blue-soft); color: var(--blue-ink); }
+  .RENT { background: var(--green-soft); color: var(--green-ink); }
+  .CLOSE { background: var(--neutral-soft); color: var(--neutral-ink); }
+  .BEST { background: var(--green-soft); color: var(--green-ink); }
+  .hero .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-muted); font-weight: 700; }
+  .hero .big { font-size: 19px; font-weight: 650; margin: 2px 0; }
+  .hero .sub { color: var(--text-secondary); }
+  .warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px; padding: 9px 13px; }
+  .error { background: var(--err-bg); color: var(--err-fg); border-radius: 10px; padding: 9px 13px; }
+  #msg { display: grid; gap: 8px; }
+  #msg:empty { display: none; }
+
+  /* tables */
+  table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.data th, table.data td { padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+  table.data th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
+  table.data th:first-child, table.data td:first-child, table.data td.l, table.data th.l { text-align: left; }
+  table.data tr:last-child td { border-bottom: 0; }
+  table.data tbody tr:hover td { background: var(--surface-2); }
+  .scroll, #month1, #upfront { overflow-x: auto; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .best td { font-weight: 650; }
+  .best td:first-child { color: var(--green-ink); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs button { border-radius: 999px; padding: 5px 13px; }
+  .tabs button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .two { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 22px; }
+  @media (max-width: 1200px) { .two { grid-template-columns: minmax(0,1fr); } }
+
+  /* chart */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--text-secondary); font-size: 13px; margin-bottom: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px;
+       background: var(--c); vertical-align: middle; margin-right: 6px; }
+  .chart-wrap { position: relative; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+       border-radius: 10px; padding: 9px 11px; font-size: 13px; box-shadow: var(--shadow);
+       white-space: nowrap; display: none; font-variant-numeric: tabular-nums; z-index: 2; }
+  .tooltip .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .muted { color: var(--text-muted); font-weight: 400; }
+  details summary { cursor: pointer; color: var(--blue-ink); margin-top: 10px; font-weight: 500; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <div>
+      <h1>Buy vs Rent</h1>
+      <p>Every cost of owning and renting in your ZIP code, month by month.</p>
+    </div>
+    <div class="head-controls">
+      <div class="segmented" role="group" aria-label="What to compare" id="modes">
+        <button data-mode="houses">Compare houses</button>
+        <button data-mode="rentbuy">Rent vs buy</button>
+        <button data-mode="both">Both</button>
+      </div>
+      <label class="switch"><input type="checkbox" id="theme-toggle"><span class="track"></span>Dark mode</label>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="panel" id="inputs"></aside>
+
+  <main>
+    <div id="msg"></div>
+    <section class="panel heroes" id="hero"></section>
+
+    <!-- rent vs buy -->
+    <section class="panel" data-show="rentbuy both">
+      <h2 id="rb-title">Net worth if you leave at the end of each year</h2>
+      <div class="tabs" id="rb-tabs"></div>
+      <div class="legend">
+        <span style="--c: var(--s1)">Buy</span>
+        <span style="--c: var(--s2)">Rent</span>
+      </div>
+      <div class="chart-wrap">
+        <svg id="rb-chart" width="100%" height="320" role="img" aria-label="Net worth by year, buy vs rent"></svg>
+        <div class="tooltip" id="rb-tip"></div>
+      </div>
+      <details>
+        <summary>Show year-by-year table</summary>
+        <div class="scroll" id="rb-table"></div>
+      </details>
+    </section>
+
+    <!-- houses -->
+    <section class="panel" data-show="houses both">
+      <h2>House vs house: net cost of owning</h2>
+      <div class="legend" id="h-legend"></div>
+      <div class="chart-wrap">
+        <svg id="h-chart" width="100%" height="300" role="img" aria-label="Net cost of owning each home by year"></svg>
+        <div class="tooltip" id="h-tip"></div>
+      </div>
+      <p class="hint">Net cost if you sell at the end of each year — lower is better.</p>
+      <div class="scroll" id="homes" style="margin-top:14px"></div>
+      <p class="hint">Net cost = everything you pay (down payment, closing, mortgage, tax, insurance, repairs…)
+        minus the cash you get back when you sell. It leaves out investment earnings given up on the down payment.</p>
+    </section>
+
+    <section class="panel" data-show="houses">
+      <h2>Home details</h2>
+      <div class="tabs" id="h-tabs"></div>
+    </section>
+
+    <div class="two">
+      <section class="panel"><h2>First month: what you pay</h2><div id="month1"></div></section>
+      <section class="panel"><h2>Up front &amp; big repairs</h2><div id="upfront"></div></section>
+    </div>
+
+    <section class="panel" data-show="rentbuy both">
+      <h2>Every home vs every rental</h2>
+      <div class="scroll" id="combos"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const FIELDS = [
+  ["Your plans", "all", [
+    ["assumptions", "years", "Years you'll stay", "yrs", 1],
+    ["meta", "zip", "ZIP code", "text"],
+    ["assumptions", "married", "Married (filing jointly)", "bool"],
+  ]],
+  ["Mortgage", "all", [
+    ["buy_defaults", "interest_rate", "Interest rate", "%", 0.05],
+    ["buy_defaults", "down_payment_pct", "Down payment", "%", 1],
+    ["buy_defaults", "term_years", "Loan term", "select", [30, 20, 15]],
+    ["buy_defaults", "closing_cost_pct", "Closing costs", "%", 0.5],
+    ["buy_defaults", "pmi_rate", "PMI (if < 20% down)", "%", 0.1],
+  ]],
+  ["Owning costs", "all", [
+    ["buy_defaults", "property_tax_rate", "Property tax", "%", 0.1],
+    ["buy_defaults", "home_insurance_annual", "Home insurance / yr", "$", 100],
+    ["buy_defaults", "insurance_growth", "Insurance increase / yr", "%", 0.5],
+    ["buy_defaults", "regular_maintenance_pct", "Regular maintenance / yr", "%", 0.1],
+    ["buy_defaults", "yard_work_monthly", "Yard work / mo", "$", 10],
+    ["buy_defaults", "utilities_extra_monthly", "Extra utilities / mo", "$", 10],
+    ["buy_defaults", "appreciation", "Home price growth / yr", "%", 0.5],
+  ]],
+  ["Selling & leaving", "all", [
+    ["buy_defaults", "selling_cost_pct", "Agent + transfer tax", "%", 0.5],
+    ["buy_defaults", "pre_sale_prep_pct", "Repairs before selling", "%", 0.5],
+    ["buy_defaults", "months_on_market", "Months on market", "mo", 1],
+  ]],
+  ["Renting", "rent", [
+    ["rent_defaults", "annual_increase", "Rent increase / yr", "%", 0.5],
+    ["rent_defaults", "renters_insurance_annual", "Renter's insurance / yr", "$", 10],
+    ["rent_defaults", "security_deposit_months", "Deposit", "mo", 0.5],
+    ["rent_defaults", "broker_fee", "Broker fee", "$", 100],
+    ["rent_defaults", "early_termination_months", "Lease-break penalty", "mo", 0.5],
+  ]],
+  ["Investing & taxes", "all", [
+    ["assumptions", "investment_return", "Investment return / yr", "%", 0.5],
+    ["assumptions", "inflation", "Inflation / yr", "%", 0.5],
+    ["assumptions", "marginal_tax_rate", "Income tax bracket", "%", 1],
+    ["assumptions", "capital_gains_rate", "Capital gains tax", "%", 1],
+  ]],
+];
+const SALE_COLS = [["address", "Address", "text"], ["price", "Price", "number"], ["beds", "Beds", "number"],
+                   ["sqft", "Sqft", "number"], ["year_built", "Built", "number"], ["hoa_monthly", "HOA/mo", "number"],
+                   ["age:roof", "Roof age", "number"], ["age:hvac", "HVAC age", "number"]];
+const RENT_COLS = [["address", "Address", "text"], ["monthly_rent", "Rent/mo", "number"],
+                   ["beds", "Beds", "number"], ["sqft", "Sqft", "number"]];
+const SERIES = ["--s1", "--s2", "--s3", "--s4"];   // fixed order; chart shows at most 4 homes
+const RC_TYPES = ["Single Family", "Condo", "Townhouse", "Multi-Family", "Apartment", "Manufactured"];
+
+let scenario = null, report = null, selected = 0, timer = null;
+let mode = localStorage.getItem("mode") || "both";
+const rc = {beds: "", type: "Single Family", count: 3, status: "", hasKey: null};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = x => (x < 0 ? "-$" : "$") + Math.round(Math.abs(x)).toLocaleString();
+const kmoney = x => { const a = Math.abs(x); const s = x < 0 ? "-$" : "$";
+  return a >= 1e6 ? s + (a / 1e6).toFixed(1) + "M" : a >= 1000 ? s + Math.round(a / 1000) + "k" : s + Math.round(a); };
+const vclass = v => v === "CLOSE CALL" ? "CLOSE" : v;
+const round = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const usesRent = () => mode !== "houses";
+
+/* ---------- backend: local Python server, or the same Python model running in the browser ---------- */
+const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js";
+const loadScript = src => new Promise((ok, fail) => {
+  const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = fail; document.head.appendChild(el);
+});
+const api = {
+  mode: null, py: null,
+  async init() {
+    try {
+      const r = await fetch("/api/status");
+      if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
+        this.mode = "server"; rc.hasKey = (await r.json()).rentcast_key; return;
+      }
+    } catch (e) { /* no server: fall through */ }
+    this.mode = "browser";
+    $("msg").innerHTML = `<div class="warn">Loading the model in your browser… the first visit takes a few seconds.</div>`;
+    await loadScript(PYODIDE_URL);
+    this.py = await loadPyodide();
+    this.py.FS.mkdirTree("/home/pyodide/rentvsbuy");
+    for (const f of ["__init__.py", "model.py", "compare.py", "report.py"]) {
+      const res = await fetch("rentvsbuy/" + f);
+      if (!res.ok) throw new Error("Couldn't load the model file " + f);
+      this.py.FS.writeFile("/home/pyodide/rentvsbuy/" + f, await res.text());
+    }
+    this.py.runPython("import sys, json\nsys.path.insert(0, '/home/pyodide')\nfrom rentvsbuy.report import build_report");
+    $("msg").innerHTML = "";
+  },
+  async example() {
+    return (await fetch(this.mode === "server" ? "/api/example" : "scenarios/example.json")).json();
+  },
+  async run(body) {
+    if (this.mode === "server") {
+      const res = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      return data;
+    }
+    this.py.globals.set("sc_json", JSON.stringify(body));
+    try { return JSON.parse(this.py.runPython("json.dumps(build_report(json.loads(sc_json)))")); }
+    catch (e) {
+      const lines = String(e.message || e).trim().split("\n");
+      throw new Error(lines[lines.length - 1].replace(/^\w+Error: /, ""));
+    }
+  },
+};
+
+/* ---------- theme ---------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("theme-toggle").checked = t === "dark";
+  localStorage.setItem("theme", t);
+  if (report) render();
+}
+$("theme-toggle").addEventListener("change", e => setTheme(e.target.checked ? "dark" : "light"));
+setTheme(localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+/* ---------- mode ---------- */
+function setMode(m) {
+  mode = m; localStorage.setItem("mode", m); selected = 0;
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  document.querySelectorAll("[data-show]").forEach(el => el.hidden = !el.dataset.show.split(" ").includes(m));
+  if (scenario) { renderInputs(); run(); }
+}
+document.querySelectorAll("#modes button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+/* ---------- inputs ---------- */
+function getVal(sec, key) { return sec === "meta" ? scenario[key] : (scenario[sec] || {})[key]; }
+function setVal(sec, key, v) { if (sec === "meta") scenario[key] = v; else (scenario[sec] ||= {})[key] = v; }
+
+function renderInputs() {
+  let h = "";
+  const groups = FIELDS.filter(([, show]) => show === "all" || usesRent());
+  for (const [title, , fields] of groups) {
+    h += `<h3>${title}</h3>`;
+    for (const [sec, key, label, unit, step] of fields) {
+      const id = `f-${sec}-${key}`, v = getVal(sec, key);
+      let ctl;
+      if (unit === "bool") ctl = `<label class="switch"><input type="checkbox" id="${id}" ${v ? "checked" : ""}><span class="track"></span></label>`;
+      else if (unit === "select") ctl = `<div class="inp"><select id="${id}">${step.map(o => `<option ${o == v ? "selected" : ""}>${o}</option>`).join("")}</select></div>`;
+      else if (unit === "text") ctl = `<div class="inp"><input id="${id}" value="${esc(v)}"></div>`;
+      else {
+        const shown = unit === "%" ? round((v ?? 0) * 100, 3) : (v ?? 0);
+        ctl = `<div class="inp" ${unit === "$" ? 'data-pre="$"' : `data-unit="${unit}"`}>` +
+              `<input type="number" id="${id}" value="${shown}" step="${step}" min="0"></div>`;
+      }
+      h += `<div class="field"><label for="${id}">${label}</label>${ctl}</div>`;
+    }
+  }
+  const opt = (vals, cur, label = v => v) => vals.map(v => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(label(v))}</option>`).join("");
+  if (api.mode === "server") h += `<h3>Find listings in this ZIP</h3>
+    <div class="field"><label for="rc-beds">Bedrooms</label><div class="inp"><select id="rc-beds">${opt(["", 1, 2, 3, 4, 5], rc.beds, v => v === "" ? "Any" : v)}</select></div></div>
+    <div class="field"><label for="rc-type">Property type</label><div class="inp"><select id="rc-type">${opt(["", ...RC_TYPES], rc.type, v => v || "Any")}</select></div></div>
+    <div class="field"><label for="rc-count">How many of each</label><div class="inp"><select id="rc-count">${opt([2, 3, 4, 5, 6], rc.count)}</select></div></div>
+    <p><button class="primary" id="rc-find">Find listings with RentCast</button></p>
+    <div class="hint" id="rc-status">${rc.status ? esc(rc.status) : rc.hasKey === false ? "No RentCast API key set yet — see the instructions in PLAN.md." : ""}</div>`;
+  else h += `<h3>Listings</h3><p class="hint" style="margin-top:0">Automatic listing lookup (RentCast) works when the app runs on your own computer.
+    Here, type listings in from Zillow, Redfin or Realtor.com.</p>`;
+  h += listingEditor("for_sale", "Homes for sale", SALE_COLS, true);
+  if (usesRent()) h += listingEditor("for_rent", "Homes for rent", RENT_COLS, false);
+  h += `<p class="hint">Look up at least two of each in your ZIP on Zillow, Redfin or Realtor.com and type them in.
+        Sample data loaded — replace it with real listings, today's mortgage rate and your county's tax rate.</p>
+        <p><button id="reset">Reset to sample data</button></p>`;
+  $("inputs").innerHTML = h;
+
+  for (const [, , fields] of groups) for (const [sec, key, , unit] of fields) {
+    const el = $(`f-${sec}-${key}`);
+    el.addEventListener(unit === "bool" ? "change" : "input", () => {
+      let v;
+      if (unit === "bool") v = el.checked;
+      else if (unit === "text") v = el.value;
+      else if (unit === "select") v = Number(el.value);
+      else { v = parseFloat(el.value); if (isNaN(v)) return; if (unit === "%") v = v / 100; }
+      setVal(sec, key, v); schedule();
+    });
+  }
+  document.querySelectorAll("[data-list]").forEach(el => el.addEventListener("input", () => {
+    const item = scenario[el.dataset.list][+el.dataset.i], key = el.dataset.key;
+    const v = el.type === "number" ? (el.value === "" ? null : parseFloat(el.value)) : el.value;
+    if (key.startsWith("age:")) {
+      item.ages ||= {};
+      if (v === null) delete item.ages[key.slice(4)]; else item.ages[key.slice(4)] = v;
+    } else item[key] = v;
+    schedule();
+  }));
+  document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    scenario[b.dataset.del].splice(+b.dataset.i, 1); selected = 0; renderInputs(); run();
+  }));
+  document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
+    const list = b.dataset.add, n = scenario[list].length + 1;
+    scenario[list].push(list === "for_sale"
+      ? {address: `Home ${n}`, price: 400000, beds: 3, sqft: 1700, hoa_monthly: 0, ages: {}}
+      : {address: `Rental ${n}`, monthly_rent: 2300, beds: 3, sqft: 1700});
+    renderInputs(); run();
+  }));
+  $("reset").addEventListener("click", loadExample);
+  if (api.mode === "server") {
+    $("rc-beds").addEventListener("change", e => rc.beds = e.target.value);
+    $("rc-type").addEventListener("change", e => rc.type = e.target.value);
+    $("rc-count").addEventListener("change", e => rc.count = +e.target.value);
+    $("rc-find").addEventListener("click", findListings);
+  }
+}
+
+function listingEditor(list, title, cols, isSale) {
+  const cards = scenario[list].map((item, i) => {
+    const color = isSale ? (i < SERIES.length ? `var(${SERIES[i]})` : "var(--border)") : "var(--green)";
+    return `<div class="card" style="--c:${color}">` + cols.map(([key, label, type]) => {
+      const v = key.startsWith("age:") ? (item.ages || {})[key.slice(4)] : item[key];
+      return `<label class="${key === "address" ? "wide" : ""}"><span>${label}</span><input type="${type}" value="${esc(v ?? "")}"
+              data-list="${list}" data-i="${i}" data-key="${key}" ${type === "number" ? 'min="0"' : ""}></label>`;
+    }).join("") + `<button class="icon del" data-del="${list}" data-i="${i}" title="Remove" aria-label="Remove">×</button></div>`;
+  }).join("");
+  return `<div class="listings-head"><h2>${title}</h2><button data-add="${list}">+ Add</button></div>${cards}`;
+}
+
+function schedule() { clearTimeout(timer); timer = setTimeout(run, 350); }
+
+async function run() {
+  const body = JSON.parse(JSON.stringify(scenario));
+  body.for_sale = body.for_sale.filter(s => s.price > 0);
+  body.for_rent = usesRent() ? body.for_rent.filter(r => r.monthly_rent > 0) : [];
+  if (usesRent() && !body.for_rent.length) {
+    $("msg").innerHTML = `<div class="error">Add at least one rental with a monthly rent to compare renting with buying — or switch to “Compare houses”.</div>`;
+    return;
+  }
+  if (mode === "houses" && body.for_sale.length < 2) {
+    $("msg").innerHTML = `<div class="warn">Add a second home for sale to compare houses.</div>`;
+  }
+  try {
+    report = await api.run(body);
+    if (selected >= report.details.length) selected = 0;
+    render();
+  } catch (e) {
+    const msg = e instanceof TypeError ? "Can't reach the model server. Is server.py running?" : e.message;
+    $("msg").innerHTML = `<div class="error">${esc(msg)}</div>`;
+  }
+}
+
+/* ---------- results ---------- */
+function render() {
+  const r = report;
+  $("msg").innerHTML = r.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("");
+  const d = r.details[selected];
+  let hero = "";
+
+  if (usesRent() && r.combos.length) {
+    const wins = {BUY: 0, RENT: 0, "CLOSE CALL": 0};
+    r.combos.forEach(c => wins[c.verdict]++);
+    const top = Object.entries(wins).sort((a, b) => b[1] - a[1])[0][0];
+    const avgAdv = r.combos.reduce((s, c) => s + c.buy_advantage, 0) / r.combos.length;
+    hero += `<div class="hero"><div class="badge ${vclass(top)}">${top === "CLOSE CALL" ? "CLOSE" : top}</div><div>
+        <div class="eyebrow">Rent vs buy</div>
+        <div class="big">${top === "BUY" ? "Buying wins" : top === "RENT" ? "Renting wins" : "It's a close call"}
+          in ${wins[top]} of ${r.combos.length} pairings</div>
+        <div class="sub">Staying ${r.years} years · on average buying leaves you
+          ${money(Math.abs(avgAdv))} ${avgAdv >= 0 ? "richer" : "poorer"} than renting</div></div></div>`;
+  }
+  if (mode !== "rentbuy") {
+    const best = r.homes[0], second = r.homes[1];
+    hero += `<div class="hero"><div class="badge BEST">BEST</div><div>
+        <div class="eyebrow">House vs house</div>
+        <div class="big">${esc(best.home)} costs the least to own</div>
+        <div class="sub">${second ? `${money(second.net_cost - best.net_cost)} less than ${esc(second.home)} over ${r.years} years · `
+          : ""}${money(best.per_month)}/mo net cost</div></div></div>`;
+  }
+  $("hero").innerHTML = hero;
+
+  // tabs (home vs rental in rent modes, homes in houses mode)
+  const tabsHtml = r.details.map((x, i) =>
+    `<button class="${i === selected ? "on" : ""}" data-tab="${i}">${esc(x.home)}${x.rental ? " vs " + esc(x.rental) : ""}</button>`).join("");
+  $("rb-tabs").innerHTML = usesRent() ? tabsHtml : "";
+  $("h-tabs").innerHTML = mode === "houses" ? tabsHtml : "";
+  document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { selected = +b.dataset.tab; render(); }));
+
+  if (usesRent() && d.rental) renderRentBuy(d);
+  if (mode !== "rentbuy") renderHouses();
+  renderMonth1(d);
+  renderUpfront(d);
+  if (usesRent()) renderCombos();
+}
+
+function renderRentBuy(d) {
+  const r = report;
+  const be = d.break_even_year ? `buying wins from year ${d.break_even_year}` : `buying never catches up within ${r.years} years`;
+  $("rb-title").innerHTML = `Net worth if you leave at the end of each year
+    <span class="pill ${vclass(d.verdict)}">${d.verdict}</span><span class="muted" style="font-size:13px">${be}</span>`;
+  drawLines("rb-chart", "rb-tip", d.years.map(y => y.year), [
+    {name: "Buy", color: css("--s1"), values: d.years.map(y => y.buyer_net_worth)},
+    {name: "Rent", color: css("--s2"), values: d.years.map(y => y.renter_net_worth)},
+  ], {marker: d.break_even_year, markerLabel: "break-even",
+      footer: i => { const a = d.years[i].buy_advantage; return `${a >= 0 ? "Buying" : "Renting"} ahead by ${money(Math.abs(a))}`; }});
+  $("rb-table").innerHTML = `<table class="data"><thead><tr><th>Year</th><th>Home value</th><th>Loan left</th>
+    <th>Paid (own)</th><th>Paid (rent)</th><th>Buyer net worth</th><th>Renter net worth</th><th>Buy − Rent</th></tr></thead><tbody>` +
+    d.years.map(y => `<tr><td>${y.year}</td><td>${money(y.home_value)}</td><td>${money(y.loan_balance)}</td>
+      <td>${money(y.buyer_paid_to_date)}</td><td>${money(y.renter_paid_to_date)}</td><td>${money(y.buyer_net_worth)}</td>
+      <td>${money(y.renter_net_worth)}</td><td>${money(y.buy_advantage)}</td></tr>`).join("") + "</tbody></table>";
+}
+
+function renderHouses() {
+  const r = report, shown = r.details.slice(0, SERIES.length);
+  const color = i => css(SERIES[i]);
+  const idx = name => r.details.findIndex(x => x.home === name);
+  $("h-legend").innerHTML = shown.map((x, i) => `<span style="--c:var(${SERIES[i]})">${esc(x.home)}</span>`).join("") +
+    (r.details.length > SERIES.length ? `<span class="muted">chart shows the first ${SERIES.length} homes</span>` : "");
+  drawLines("h-chart", "h-tip", shown[0].years.map(y => y.year),
+    shown.map((x, i) => ({name: x.home, color: color(i), values: x.years.map(y => y.buyer_paid_to_date - y.sale_proceeds)})),
+    {title: i => `Sell after year ${i + 1}`});
+  $("homes").innerHTML = `<table class="data"><thead><tr><th>#</th><th class="l">Home</th><th>Price</th><th>$/sqft</th><th>Cash in</th>
+      <th>Month 1</th><th>Big repairs</th><th>Total paid</th><th>Cash back</th><th>Net cost</th><th>Per month</th></tr></thead><tbody>` +
+    r.homes.map((h, i) => { const k = idx(h.home);
+      const sw = k > -1 && k < SERIES.length ? `<span class="dot" style="background:var(${SERIES[k]})"></span>` : "";
+      return `<tr class="${i === 0 ? "best" : ""}"><td>${i + 1}</td><td class="l">${sw}${esc(h.home)}</td><td>${money(h.price)}</td>
+      <td>${h.price_per_sqft ? money(h.price_per_sqft) : "–"}</td><td>${money(h.cash_in)}</td><td>${money(h.month1)}</td>
+      <td>${money(h.big_repairs)}</td><td>${money(h.total_paid)}</td><td>${money(h.cash_back)}</td>
+      <td>${money(h.net_cost)}</td><td>${money(h.per_month)}</td></tr>`; }).join("") + "</tbody></table>";
+}
+
+function renderMonth1(d) {
+  const own = Object.entries(d.first_month_buy), rent = usesRent() && d.rental ? Object.entries(d.first_month_rent) : [];
+  const sum = a => a.reduce((s, [, v]) => s + v, 0);
+  const n = Math.max(own.length, rent.length);
+  let m = `<p class="muted" style="margin:0 0 6px">${esc(d.home)}${rent.length ? " vs " + esc(d.rental) : ""}</p>
+    <table class="data"><thead><tr><th class="l">Owning</th><th></th>${rent.length ? '<th class="l">Renting</th><th></th>' : ""}</tr></thead><tbody>`;
+  for (let i = 0; i < n; i++) m += `<tr><td class="l">${own[i] ? esc(own[i][0]) : ""}</td><td>${own[i] ? money(own[i][1]) : ""}</td>` +
+      (rent.length ? `<td class="l">${rent[i] ? esc(rent[i][0]) : ""}</td><td>${rent[i] ? money(rent[i][1]) : ""}</td>` : "") + `</tr>`;
+  m += `<tr class="best"><td class="l">Total</td><td>${money(sum(own))}</td>${rent.length ? `<td class="l">Total</td><td>${money(sum(rent))}</td>` : ""}</tr></tbody></table>
+        <p class="hint">Mortgage: ${money(d.monthly_payment)}/mo principal &amp; interest at ${round(d.interest_rate * 100, 3)}% for ${d.term_years} years.
+        ${rent.length ? `Owning costs ${money(sum(own) - sum(rent))} ${sum(own) >= sum(rent) ? "more" : "less"} per month to start.` : ""}</p>`;
+  $("month1").innerHTML = m;
+}
+
+function renderUpfront(d) {
+  $("upfront").innerHTML = `<p class="muted" style="margin:0 0 6px">${esc(d.home)}</p><table class="data"><tbody>
+      <tr><td class="l">Cash to buy (down payment + closing)</td><td>${money(d.upfront_buy)}</td></tr>
+      ${usesRent() && d.rental ? `<tr><td class="l">Cash to rent (deposit + broker fee)</td><td>${money(d.upfront_rent)}</td></tr>` : ""}
+      </tbody></table><h3 style="margin-top:16px">Big repairs while you own it</h3>` +
+    (d.big_repairs.length ? `<table class="data"><tbody>` + d.big_repairs.map(e =>
+      `<tr><td class="l">Year ${e.year}: ${esc(e.item.replace(/_/g, " "))}</td><td>${money(e.cost)}</td></tr>`).join("") + `</tbody></table>`
+      : `<p class="muted">None due during your stay.</p>`);
+}
+
+function renderCombos() {
+  $("combos").innerHTML = `<table class="data"><thead><tr><th class="l">Buy</th><th class="l">vs Rent</th><th>Buyer net worth</th>
+      <th>Renter net worth</th><th>Buy − Rent</th><th>Break-even</th><th class="l">Verdict</th></tr></thead><tbody>` +
+    report.combos.map(c => `<tr><td class="l">${esc(c.home)}</td><td class="l">${esc(c.rental)}</td><td>${money(c.buyer_net_worth)}</td>
+      <td>${money(c.renter_net_worth)}</td><td>${money(c.buy_advantage)}</td>
+      <td>${c.break_even_year ? "year " + c.break_even_year : "never"}</td>
+      <td class="l"><span class="pill ${vclass(c.verdict)}">${c.verdict}</span></td></tr>`).join("") + "</tbody></table>";
+}
+
+/* ---------- line chart ---------- */
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const ticks = []; for (let v = Math.floor(lo / step) * step; v <= hi + step * 0.001; v += step) ticks.push(v);
+  if (ticks[ticks.length - 1] < hi) ticks.push(ticks[ticks.length - 1] + step);
+  return ticks;
+}
+
+function drawLines(svgId, tipId, years, series, opts = {}) {
+  const svg = $(svgId), W = svg.clientWidth || 700, H = +svg.getAttribute("height");
+  const longest = Math.max(...series.map(s => s.name.length));
+  const M = {l: 64, r: Math.min(150, 16 + longest * 7), t: 14, b: 34};
+  const N = years.length;
+  const vals = series.flatMap(s => s.values);
+  const ticks = niceTicks(Math.min(0, ...vals), Math.max(...vals));
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const X = i => N === 1 ? (M.l + W - M.r) / 2 : M.l + (i / (N - 1)) * (W - M.l - M.r);
+  const Y = v => M.t + (1 - (v - y0) / (y1 - y0)) * (H - M.t - M.b);
+  const muted = css("--text-muted"), grid = css("--grid"), sec = css("--text-secondary"), surf = css("--surface-1");
+  let s = "";
+  for (const t of ticks) s += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t === 0 ? muted : grid}" stroke-width="1"/>
+      <text x="${M.l - 8}" y="${Y(t) + 4}" text-anchor="end" fill="${muted}" font-size="12">${kmoney(t)}</text>`;
+  const every = Math.ceil(N / 12);
+  years.forEach((yr, i) => { if (i % every === 0 || i === N - 1)
+    s += `<text x="${X(i)}" y="${H - 12}" text-anchor="middle" fill="${muted}" font-size="12">Yr ${yr}</text>`; });
+  if (opts.marker) {
+    const i = years.indexOf(opts.marker);
+    if (i > -1) s += `<line x1="${X(i)}" x2="${X(i)}" y1="${M.t}" y2="${H - M.b}" stroke="${muted}" stroke-dasharray="3 4"/>
+          <text x="${X(i) + 6}" y="${M.t + 12}" fill="${sec}" font-size="12">${opts.markerLabel}</text>`;
+  }
+  for (const ser of [...series].reverse()) {
+    s += N === 1 ? `<circle cx="${X(0)}" cy="${Y(ser.values[0])}" r="4" fill="${ser.color}"/>`
+      : `<polyline points="${ser.values.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}" fill="none" stroke="${ser.color}"
+           stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  // direct end labels, spread so they never collide
+  const labels = series.map(ser => ({name: ser.name, y: Y(ser.values[N - 1])})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 15);
+  for (const l of labels) s += `<text x="${W - M.r + 8}" y="${l.y + 4}" fill="${sec}" font-size="12">${esc(l.name)}</text>`;
+  s += `<g class="hover" style="display:none"><line class="hx" y1="${M.t}" y2="${H - M.b}" stroke="${muted}"/>` +
+       series.map(ser => `<circle class="hd" r="5" fill="${ser.color}" stroke="${surf}" stroke-width="2"/>`).join("") + `</g>
+        <rect class="hit" x="${M.l - 10}" y="0" width="${W - M.l - M.r + 20}" height="${H}" fill="transparent"/>`;
+  svg.innerHTML = s;
+
+  const tip = $(tipId), hover = svg.querySelector(".hover"), dots = svg.querySelectorAll(".hd"), hx = svg.querySelector(".hx");
+  const hit = svg.querySelector(".hit");
+  hit.addEventListener("mousemove", ev => {
+    const rect = svg.getBoundingClientRect(), mx = ev.clientX - rect.left;
+    const i = N === 1 ? 0 : Math.max(0, Math.min(N - 1, Math.round((mx - M.l) / (W - M.l - M.r) * (N - 1))));
+    hover.style.display = "";
+    hx.setAttribute("x1", X(i)); hx.setAttribute("x2", X(i));
+    series.forEach((ser, k) => { dots[k].setAttribute("cx", X(i)); dots[k].setAttribute("cy", Y(ser.values[i])); });
+    const rows = series.map(ser => ({...ser, v: ser.values[i]})).sort((a, b) => b.v - a.v);
+    tip.innerHTML = `<b>${opts.title ? opts.title(i) : `Leave after year ${years[i]}`}</b><br>` +
+      rows.map(rw => `<span class="sw" style="background:${rw.color}"></span>${esc(rw.name)} ${money(rw.v)}`).join("<br>") +
+      (opts.footer ? `<br><span class="muted">${opts.footer(i)}</span>` : "");
+    tip.style.display = "block";
+    const tx = X(i) + 14 + tip.offsetWidth > W ? X(i) - tip.offsetWidth - 14 : X(i) + 14;
+    tip.style.left = tx + "px"; tip.style.top = (M.t + 10) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { hover.style.display = "none"; tip.style.display = "none"; });
+}
+
+/* ---------- listings lookup ---------- */
+async function findListings() {
+  const zip = String(scenario.zip || "").trim();
+  if (!/^\d{5}$/.test(zip)) { $("rc-status").textContent = "Enter a 5-digit ZIP code above first."; return; }
+  $("rc-find").disabled = true; $("rc-status").textContent = `Looking up listings in ${zip}…`;
+  try {
+    const q = new URLSearchParams({zip, beds: rc.beds, type: rc.type, count: rc.count});
+    const res = await fetch("/api/listings?" + q), data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    if (!data.for_sale.length || (usesRent() && !data.for_rent.length)) {
+      rc.status = `Found ${data.found_for_sale} for sale and ${data.found_for_rent} for rent in ${zip} — not enough to compare. Try "Any" bedrooms or property type.`;
+      $("rc-status").textContent = rc.status; return;
+    }
+    scenario.for_sale = data.for_sale;
+    if (data.for_rent.length) scenario.for_rent = data.for_rent;
+    selected = 0;
+    rc.status = `Found ${data.found_for_sale} for sale and ${data.found_for_rent} for rent in ${zip}. ` +
+      `Showing the ${data.for_sale.length} homes nearest the median price and the most similar rentals. ` +
+      `Roof and HVAC ages aren't listed — fill them in if you know them, otherwise they're assumed half-way through their life.`;
+    renderInputs(); run();
+  } catch (e) {
+    rc.status = e.message || "Lookup failed."; $("rc-status").textContent = rc.status;
+  } finally { const b = $("rc-find"); if (b) b.disabled = false; }
+}
+
+async function loadExample() {
+  scenario = await api.example();
+  selected = 0; rc.status = ""; renderInputs(); run();
+}
+window.addEventListener("resize", () => report && render());
+setMode(mode);
+api.init().then(loadExample).catch(e => {
+  $("msg").innerHTML = `<div class="error">Couldn't start the model: ${esc(e.message || e)}</div>`;
+});
+</script>
+</body>
+</html>

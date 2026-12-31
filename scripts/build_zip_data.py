@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the ZIP-code data files the website uses to fill in local defaults.
 
-    python3 scripts/build_zip_data.py [RAW_DIR]
+    python3 scripts/build_zip_data.py            # reuse files already downloaded
+    python3 scripts/build_zip_data.py --refresh  # download fresh copies of everything
 
 Downloads (or reuses, if already in RAW_DIR) four free public datasets:
   - Zillow Home Value Index (ZHVI) by ZIP   -> typical home value, past price growth
@@ -14,7 +15,9 @@ Writes data/zip/<first 3 digits>.json, data/rates.json and data/meta.json.
 import csv
 import json
 import os
+import shutil
 import statistics
+import subprocess
 import sys
 import urllib.request
 from collections import defaultdict
@@ -38,16 +41,34 @@ SOURCES = {
 csv.field_size_limit(10_000_000)
 
 
-def fetch(raw_dir):
+def download(url, path):
+    """Download to a temp file and rename, so a failed download never leaves a half file behind."""
+    tmp = path + ".part"
+    try:
+        if shutil.which("curl"):
+            subprocess.run(["curl", "-sSfL", "--retry", "3", "--connect-timeout", "20",
+                            "--max-time", "600", "-o", tmp, url], check=True)
+        else:
+            with urllib.request.urlopen(url, timeout=300) as r, open(tmp, "wb") as f:
+                shutil.copyfileobj(r, f)
+        os.replace(tmp, path)
+        return True
+    except Exception as e:  # noqa: BLE001 - report and carry on
+        print(f"  could not download: {e}")
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return False
+
+
+def fetch(raw_dir, refresh=False):
     os.makedirs(raw_dir, exist_ok=True)
     for name, url in SOURCES.items():
         path = os.path.join(raw_dir, name)
-        if os.path.exists(path) and os.path.getsize(path) > 0:
+        if not refresh and os.path.exists(path) and os.path.getsize(path) > 0:
             continue
         print(f"downloading {name} ...")
-        req = urllib.request.Request(url, headers={"User-Agent": "buy-vs-rent-data-builder"})
-        with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
-            f.write(r.read())
+        if not download(url, path) and name != "fred.csv":
+            sys.exit(f"Stopped: {name} is required. Check your internet connection and try again.")
 
 
 def num(x):
@@ -121,13 +142,15 @@ def r4(x):
 
 
 def main():
-    raw = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, ".cache", "raw")
-    fetch(raw)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    raw = args[0] if args else os.path.join(ROOT, ".cache", "raw")
+    fetch(raw, refresh="--refresh" in sys.argv)
     zhvi, zhvi_month = read_zillow(os.path.join(raw, "zhvi.csv"))
     zori, zori_month = read_zillow(os.path.join(raw, "zori.csv"))
     value = read_acs(os.path.join(raw, "acs_b25077.dat"), "B25077_E001")
     tax = read_acs(os.path.join(raw, "acs_b25103.dat"), "B25103_E001")
-    rate_date, rate = read_fred(os.path.join(raw, "fred.csv"))
+    fred = os.path.join(raw, "fred.csv")
+    rate_date, rate = read_fred(fred) if os.path.exists(fred) else (None, None)
 
     # 3-digit-prefix medians, used when a ZIP has no growth history of its own
     pref = defaultdict(lambda: defaultdict(list))
@@ -185,15 +208,19 @@ def main():
     for p, recs in files.items():
         with open(os.path.join(zdir, p + ".json"), "w") as f:
             json.dump(recs, f, separators=(",", ":"))
-    with open(os.path.join(OUT, "rates.json"), "w") as f:
-        json.dump({"mortgage_30y": round(rate / 100, 5), "as_of": rate_date,
-                   "source": "Freddie Mac Primary Mortgage Market Survey (via FRED)"}, f, indent=1)
+    if rate is not None:
+        with open(os.path.join(OUT, "rates.json"), "w") as f:
+            json.dump({"mortgage_30y": round(rate / 100, 5), "as_of": rate_date,
+                       "source": "Freddie Mac Primary Mortgage Market Survey (via FRED)"}, f, indent=1)
+    else:
+        print("Mortgage rate not updated (download failed); keeping the previous data/rates.json.")
     with open(os.path.join(OUT, "meta.json"), "w") as f:
         json.dump({"built": date.today().isoformat(), "zhvi_month": zhvi_month, "zori_month": zori_month,
                    "acs": f"ACS {ACS_YEAR - 4}-{ACS_YEAR} 5-year estimates (B25077, B25103)",
                    "zips": sum(len(v) for v in files.values())}, f, indent=1)
     print(f"wrote {sum(len(v) for v in files.values())} ZIP codes in {len(files)} files; "
           f"mortgage rate {rate}% as of {rate_date}; Zillow data through {zhvi_month}")
+    print("Next: ./publish_site.sh to update the live site.")
 
 
 if __name__ == "__main__":

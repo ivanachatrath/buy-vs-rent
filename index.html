@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buy vs Rent</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f2f6fa; --surface-1: #ffffff; --surface-2: #f6f9fc; --border: #dfe7f0; --grid: #e9eff5;
+    --text-primary: #0d1b2a; --text-secondary: #46566a; --text-muted: #6f7f92;
+    --blue: #2a78d6; --blue-strong: #1c5cab; --blue-soft: #e3effc; --blue-ink: #184f95;
+    --green: #1baf7a; --green-strong: #0f8a5f; --green-soft: #e0f5ec; --green-ink: #0b6b49;
+    --s1: #2a78d6; --s2: #1baf7a; --s3: #6250d6; --s4: #eb6834;
+    --neutral-soft: #eef1f4; --neutral-ink: #46566a;
+    --warn-bg: #fff4d6; --warn-fg: #7a5200; --err-bg: #fdecea; --err-fg: #a1261b;
+    --shadow: 0 1px 2px rgba(16, 42, 80, .05), 0 6px 20px rgba(16, 42, 80, .06);
+    --header: linear-gradient(120deg, #1c5cab 0%, #2a78d6 45%, #1baf7a 100%);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d131a; --surface-1: #151e28; --surface-2: #1a2531; --border: #263445; --grid: #1f2b38;
+    --text-primary: #eef3f8; --text-secondary: #b7c3d0; --text-muted: #8494a6;
+    --blue: #3987e5; --blue-strong: #5598e7; --blue-soft: #16304f; --blue-ink: #9ec5f4;
+    --green: #199e70; --green-strong: #2cc48d; --green-soft: #12352a; --green-ink: #8fe0bf;
+    --s1: #3987e5; --s2: #199e70; --s3: #9085e9; --s4: #d95926;
+    --neutral-soft: #1f2b38; --neutral-ink: #b7c3d0;
+    --warn-bg: #33290f; --warn-fg: #f0cf7a; --err-bg: #3a1a17; --err-fg: #f2a59c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
+    --header: linear-gradient(120deg, #123f78 0%, #1c5cab 45%, #0f7a53 100%);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text-primary); }
+
+  /* header */
+  header { background: var(--header); color: #fff; padding: 22px 28px 20px; }
+  .head-row { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  header p { margin: 3px 0 0; color: rgba(255,255,255,.85); }
+  .head-controls { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+
+  /* segmented mode toggle */
+  .segmented { display: inline-flex; background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px;
+               backdrop-filter: blur(4px); }
+  .segmented button { border: 0; background: transparent; color: #fff; padding: 7px 16px; border-radius: 999px;
+                      font: inherit; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+  .segmented button:hover { background: rgba(255,255,255,.14); }
+  .segmented button[aria-pressed="true"] { background: #fff; color: var(--blue-strong); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  :root[data-theme="dark"] .segmented button[aria-pressed="true"] { background: #eef3f8; color: #123f78; }
+
+  /* switch toggle */
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .track { width: 40px; height: 22px; border-radius: 999px; background: #b9c6d4; position: relative;
+                   transition: background .18s; flex: none; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+                   border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .18s; }
+  .switch input:checked + .track { background: var(--green); }
+  .switch input:checked + .track::after { transform: translateX(18px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--blue); outline-offset: 2px; }
+  header .switch { color: #fff; font-weight: 500; }
+  header .switch .track { background: rgba(255,255,255,.3); }
+  header .switch input:checked + .track { background: rgba(255,255,255,.55); }
+
+  /* layout */
+  .layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 22px; padding: 22px 28px; align-items: start; }
+  .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+           box-shadow: var(--shadow); }
+  aside.panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    aside.panel { position: static; max-height: none; overflow: visible; }
+  }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
+  [hidden] { display: none !important; }
+  h2 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  main h2::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(var(--blue), var(--green)); }
+  h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--blue-ink);
+       margin: 20px 0 8px; font-weight: 700; }
+  h3:first-child { margin-top: 0; }
+
+  /* inputs */
+  .field { display: grid; grid-template-columns: 1fr 112px; align-items: center; gap: 8px; margin: 6px 0; }
+  .field label { color: var(--text-secondary); }
+  .field .switch { justify-self: end; }
+  .inp { position: relative; }
+  input, select { font: inherit; color: var(--text-primary); }
+  .inp input, .inp select, .card input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+       background: var(--surface-2); text-align: right; transition: border-color .15s, box-shadow .15s; }
+  .inp input:focus, .inp select:focus, .card input:focus { outline: none; border-color: var(--blue);
+       box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 22%, transparent); }
+  .inp[data-unit]::after { content: attr(data-unit); position: absolute; right: 9px; top: 50%;
+       transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+  .inp[data-unit] input { padding-right: 34px; }
+  .inp[data-pre]::before { content: attr(data-pre); position: absolute; left: 9px; top: 50%;
+       transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+  .inp[data-pre] input { padding-left: 20px; }
+  button { font: inherit; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+       border-radius: 8px; padding: 6px 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+  button:hover { border-color: var(--blue); }
+  button:disabled { opacity: .6; cursor: progress; }
+  button.primary { background: linear-gradient(120deg, var(--blue), var(--green)); color: #fff; border: 0;
+       font-weight: 600; padding: 8px 14px; width: 100%; }
+  button.primary:hover { filter: brightness(1.06); }
+  button.icon { padding: 1px 8px; color: var(--text-muted); background: transparent; }
+  .listings-head { display: flex; justify-content: space-between; align-items: center; margin: 20px 0 8px; }
+  .listings-head h2 { margin: 0; font-size: 15px; }
+  .card { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px;
+       border: 1px solid var(--border); border-left: 3px solid var(--c, var(--blue)); border-radius: 10px;
+       padding: 10px; margin-bottom: 8px; background: var(--surface-1); }
+  .card label { display: grid; gap: 2px; font-size: 11px; color: var(--text-muted); }
+  .card label.wide { grid-column: 1 / -1; padding-right: 28px; }
+  .card input { padding: 4px 6px; font-size: 13px; }
+  .card input[type=text] { text-align: left; }
+  .card .del { position: absolute; top: 6px; right: 6px; }
+  .hint { color: var(--text-muted); font-size: 12px; margin: 8px 0 0; }
+
+  /* hero */
+  .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+  .badge { font-size: 22px; font-weight: 800; padding: 12px 18px; border-radius: 12px; letter-spacing: .03em; text-align: center; min-width: 96px; }
+  .BUY { background: var(--blue-soft); color: var(--blue-ink); }
+  .RENT { background: var(--green-soft); color: var(--green-ink); }
+  .CLOSE { background: var(--neutral-soft); color: var(--neutral-ink); }
+  .BEST { background: var(--green-soft); color: var(--green-ink); }
+  .hero .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-muted); font-weight: 700; }
+  .hero .big { font-size: 19px; font-weight: 650; margin: 2px 0; }
+  .hero .sub { color: var(--text-secondary); }
+  .warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px; padding: 9px 13px; }
+  .error { background: var(--err-bg); color: var(--err-fg); border-radius: 10px; padding: 9px 13px; }
+  #msg { display: grid; gap: 8px; }
+  #msg:empty { display: none; }
+
+  /* tables */
+  table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.data th, table.data td { padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+  table.data th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
+  table.data th:first-child, table.data td:first-child, table.data td.l, table.data th.l { text-align: left; }
+  table.data tr:last-child td { border-bottom: 0; }
+  table.data tbody tr:hover td { background: var(--surface-2); }
+  .scroll, #month1, #upfront { overflow-x: auto; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .best td { font-weight: 650; }
+  .best td:first-child { color: var(--green-ink); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs button { border-radius: 999px; padding: 5px 13px; }
+  .tabs button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .two { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 22px; }
+  @media (max-width: 1200px) { .two { grid-template-columns: minmax(0,1fr); } }
+
+  /* chart */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--text-secondary); font-size: 13px; margin-bottom: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px;
+       background: var(--c); vertical-align: middle; margin-right: 6px; }
+  .chart-wrap { position: relative; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+       border-radius: 10px; padding: 9px 11px; font-size: 13px; box-shadow: var(--shadow);
+       white-space: nowrap; display: none; font-variant-numeric: tabular-nums; z-index: 2; }
+  .tooltip .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .muted { color: var(--text-muted); font-weight: 400; }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; font-size: 10px; font-weight: 700;
+         background: var(--green-soft); color: var(--green-ink); vertical-align: 1px; white-space: nowrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
+  .chips button { border-radius: 999px; padding: 3px 11px; font-size: 13px; }
+  .chips button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .zip-card { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--green);
+       border-radius: 10px; padding: 10px 12px; margin: 8px 0 4px; font-size: 13px; }
+  .zip-card b { font-size: 14px; }
+  .zip-card .row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; color: var(--text-secondary); }
+  .zip-card .row span:last-child { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .zip-card .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .zip-card .acts button { font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+  .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+  @media (max-width: 700px) { .cases { grid-template-columns: minmax(0, 1fr); } }
+  .case { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); }
+  .case.mid { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+  .case .k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); font-weight: 700; }
+  .case .v { font-size: 17px; font-weight: 700; margin: 2px 0; }
+  .case .s { font-size: 12px; color: var(--text-secondary); }
+  details summary { cursor: pointer; color: var(--blue-ink); margin-top: 10px; font-weight: 500; }
+
+  /* ---------- intro page ---------- */
+  body.intro-open > header, body.intro-open > .layout { display: none; }
+  body:not(.intro-open) > #intro { display: none; }
+  .intro-hero { background: var(--header); color: #fff; padding: 44px 28px 96px; }
+  .intro-inner { max-width: 1120px; margin: 0 auto; }
+  .intro-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 44px; align-items: center; }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 30px; font-weight: 700; }
+  .brand .mark { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+  .intro-hero h1 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 16px; }
+  .intro-hero h1 em { font-style: normal; background: rgba(255,255,255,.18); padding: 0 .18em; border-radius: 8px; }
+  .intro-hero .lede { font-size: 17px; line-height: 1.55; color: rgba(255,255,255,.9); max-width: 32em; margin: 0 0 26px; }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cta { font: inherit; font-size: 16px; font-weight: 700; border-radius: 999px; padding: 12px 24px; cursor: pointer;
+         border: 0; background: #fff; color: var(--blue-strong); box-shadow: 0 4px 14px rgba(0,0,0,.18);
+         transition: transform .15s, box-shadow .15s; }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.22); border: 0; }
+  .cta.ghost { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.45); }
+  .cta.ghost:hover { background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.7); }
+  :root[data-theme="dark"] .cta:not(.ghost) { background: #eef3f8; color: #123f78; }
+  .intro-hero .switch { color: #fff; font-weight: 500; font-size: 14px; }
+  .intro-hero .switch .track { background: rgba(255,255,255,.3); }
+  .intro-hero .switch input:checked + .track { background: rgba(255,255,255,.55); }
+
+  .art { background: var(--surface-1); border-radius: 22px; padding: 14px 14px 10px; box-shadow: 0 18px 50px rgba(8, 30, 60, .28); }
+  .art svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .art-caption { margin: 4px 8px 2px; min-height: 2.9em; color: var(--text-secondary); font-size: 14px; text-align: center; }
+  .art-caption b { color: var(--text-primary); }
+  .house { cursor: pointer; transition: transform .25s ease; }
+  .house:hover, .house:focus-visible, .house.on { transform: translateY(-7px); }
+  .house:focus { outline: none; }
+  .house:focus-visible .body { stroke-width: 4; }
+  .float { animation: drift 7s ease-in-out infinite; opacity: 0; }
+  @keyframes drift { 0% { transform: translateY(14px); opacity: 0; } 20% { opacity: .9; }
+                     80% { opacity: .9; } 100% { transform: translateY(-46px); opacity: 0; } }
+  .sun-coin { animation: spin 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes spin { 0%, 70%, 100% { transform: scaleX(1); } 80% { transform: scaleX(.15); } 90% { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .float, .sun-coin { animation: none; } .float { opacity: .8; } }
+
+  .intro-body { max-width: 1120px; margin: -58px auto 0; padding: 0 28px 48px; position: relative; }
+  .intro-body h2 { font-size: 22px; margin: 40px 0 6px; letter-spacing: -.01em; }
+  .intro-body .sub { color: var(--text-secondary); margin: 0 0 16px; }
+  .pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .pick button { text-align: left; background: var(--surface-1); border: 1px solid var(--border); border-radius: 18px;
+                 padding: 20px 20px 18px; box-shadow: var(--shadow); cursor: pointer; color: var(--text-primary);
+                 transition: transform .18s, border-color .18s, box-shadow .18s; display: flex; flex-direction: column; gap: 8px; }
+  .pick button:hover, .pick button:focus-visible { transform: translateY(-4px); border-color: var(--blue);
+                 box-shadow: 0 10px 28px rgba(16, 42, 80, .14); }
+  .pick .ico { width: 64px; height: 40px; }
+  .pick b { font-size: 17px; }
+  .pick span { color: var(--text-secondary); line-height: 1.45; }
+  .pick .go { margin-top: auto; padding-top: 6px; font-weight: 700; color: var(--blue-strong); }
+  :root[data-theme="dark"] .pick .go { color: var(--blue-ink); }
+
+  .counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .counts .col { background: var(--surface-1); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .counts h3 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .counts h3::before { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--c); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pills span { border-radius: 999px; padding: 5px 12px; font-size: 13px; background: var(--soft); color: var(--ink);
+                transition: transform .15s; cursor: default; }
+  .pills span:hover { transform: scale(1.06); }
+  .col.buy { --c: var(--blue); --soft: var(--blue-soft); --ink: var(--blue-ink); }
+  .col.rent { --c: var(--green); --soft: var(--green-soft); --ink: var(--green-ink); }
+
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; counter-reset: step; }
+  .steps div { padding: 4px 4px 0 52px; position: relative; color: var(--text-secondary); line-height: 1.5; }
+  .steps div::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0;
+                       width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
+                       color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); font-size: 16px; }
+  .steps b { display: block; color: var(--text-primary); font-size: 15px; margin-bottom: 2px; }
+  .intro-foot { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-muted);
+                font-size: 13px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .head-link { color: #fff; font-weight: 600; text-decoration: none; padding: 7px 14px; border-radius: 999px;
+               border: 1px solid rgba(255,255,255,.45); }
+  .head-link:hover { background: rgba(255,255,255,.16); }
+  @media (max-width: 860px) {
+    .intro-top, .pick, .counts, .steps { grid-template-columns: minmax(0, 1fr); }
+    .intro-hero { padding-top: 28px; }
+  }
+</style>
+</head>
+<body>
+<script>if (location.hash !== "#calculator") document.body.classList.add("intro-open");</script>
+<div id="intro">
+  <section class="intro-hero">
+    <div class="intro-inner">
+      <div class="brand">
+        <span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="#fff"/></svg>Buy vs Rent</span>
+        <label class="switch"><input type="checkbox" id="theme-toggle-intro"><span class="track"></span>Dark mode</label>
+      </div>
+      <div class="intro-top">
+        <div>
+          <h1>Should you <em>buy</em> that house, or keep <em>renting</em>?</h1>
+          <p class="lede">Type a ZIP code and a few homes you're looking at. This tool adds up every cost of owning
+            and renting, month by month, and shows which one leaves you with more money,
+            whether you stay 3 years or 20.</p>
+          <div class="cta-row">
+            <button class="cta" data-open="both">Start comparing →</button>
+            <button class="cta ghost" data-open="houses">Just compare two houses</button>
+          </div>
+        </div>
+        <div class="art">
+          <svg viewBox="0 0 600 340" role="img" aria-labelledby="art-title">
+            <title id="art-title">A house for sale and a house for rent, with coins floating above them</title>
+            <!-- ground -->
+            <rect x="0" y="290" width="600" height="50" rx="14" fill="var(--green-soft)"/>
+            <path d="M0 290 H600" stroke="var(--green)" stroke-width="2" opacity=".5"/>
+            <!-- coin in the sky -->
+            <g class="sun-coin">
+              <circle cx="300" cy="62" r="30" fill="#f4b63f" stroke="#d99a1e" stroke-width="4"/>
+              <circle cx="300" cy="62" r="21" fill="none" stroke="#e3a52c" stroke-width="2"/>
+              <text x="300" y="73" text-anchor="middle" font-size="30" font-weight="800" fill="#8a5a00">$</text>
+            </g>
+            <!-- floating dollar signs -->
+            <g font-weight="800" text-anchor="middle">
+              <text class="float" x="120" y="92" font-size="26" fill="var(--blue)" style="animation-delay:0s">$</text>
+              <text class="float" x="215" y="70" font-size="18" fill="var(--blue)" style="animation-delay:2.4s">$</text>
+              <text class="float" x="395" y="78" font-size="20" fill="var(--green)" style="animation-delay:1.2s">$</text>
+              <text class="float" x="490" y="96" font-size="26" fill="var(--green)" style="animation-delay:3.6s">$</text>
+              <text class="float" x="300" y="150" font-size="16" fill="#d99a1e" style="animation-delay:4.8s">$</text>
+            </g>
+            <!-- house A: buy -->
+            <g transform="translate(70 110)">
+              <g class="house" id="house-buy" tabindex="0" role="button" aria-label="The house to buy: show what owning costs">
+                <rect x="125" y="8" width="20" height="44" fill="var(--blue-strong)"/>
+                <polygon points="-12,72 95,0 202,72" fill="var(--blue-strong)" stroke-linejoin="round"/>
+                <rect class="body" x="8" y="70" width="174" height="110" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="2.5"/>
+                <rect x="78" y="114" width="34" height="66" rx="4" fill="var(--blue)"/>
+                <circle cx="104" cy="149" r="2.6" fill="#fff"/>
+                <rect x="26" y="90" width="38" height="32" rx="3" fill="var(--surface-1)" stroke="var(--blue)" stroke-width="2"/>
+                <path d="M45 90v32M26 106h38" stroke="var(--blue)" stroke-width="1.5"/>
+                <rect x="126" y="90" width="38" height="32" rx="3" fill="var(--surface-1)" stroke="var(--blue)" stroke-width="2"/>
+                <path d="M145 90v32M126 106h38" stroke="var(--blue)" stroke-width="1.5"/>
+                <rect x="-30" y="134" width="4" height="46" fill="var(--text-muted)"/>
+                <rect x="-58" y="112" width="60" height="28" rx="6" fill="var(--blue)"/>
+                <text x="-28" y="131" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">BUY</text>
+              </g>
+            </g>
+            <!-- house B: rent -->
+            <g transform="translate(340 110)">
+              <g class="house" id="house-rent" tabindex="0" role="button" aria-label="The house to rent: show what renting costs">
+                <rect x="40" y="8" width="20" height="44" fill="var(--green-strong)"/>
+                <polygon points="-12,72 95,0 202,72" fill="var(--green-strong)"/>
+                <rect class="body" x="8" y="70" width="174" height="110" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2.5"/>
+                <rect x="78" y="114" width="34" height="66" rx="4" fill="var(--green)"/>
+                <circle cx="86" cy="149" r="2.6" fill="#fff"/>
+                <rect x="26" y="90" width="38" height="32" rx="3" fill="var(--surface-1)" stroke="var(--green)" stroke-width="2"/>
+                <path d="M45 90v32M26 106h38" stroke="var(--green)" stroke-width="1.5"/>
+                <rect x="126" y="90" width="38" height="32" rx="3" fill="var(--surface-1)" stroke="var(--green)" stroke-width="2"/>
+                <path d="M145 90v32M126 106h38" stroke="var(--green)" stroke-width="1.5"/>
+                <rect x="214" y="134" width="4" height="46" fill="var(--text-muted)"/>
+                <rect x="186" y="112" width="60" height="28" rx="6" fill="var(--green)"/>
+                <text x="216" y="131" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">RENT</text>
+              </g>
+            </g>
+            <!-- vs badge -->
+            <circle cx="305" cy="238" r="23" fill="var(--surface-1)" stroke="var(--border)" stroke-width="2"/>
+            <text x="305" y="245" text-anchor="middle" font-size="18" font-weight="800" fill="var(--text-secondary)">vs</text>
+            <!-- coin stack and cash -->
+            <g>
+              <ellipse cx="290" cy="286" rx="16" ry="5" fill="#d99a1e"/><ellipse cx="290" cy="281" rx="16" ry="5" fill="#f4b63f" stroke="#d99a1e"/>
+              <ellipse cx="290" cy="276" rx="16" ry="5" fill="#f4b63f" stroke="#d99a1e"/>
+              <rect x="306" y="272" width="38" height="18" rx="3" fill="var(--green)" transform="rotate(-8 325 281)"/>
+              <circle cx="325" cy="281" r="5" fill="none" stroke="#fff" stroke-width="1.5" transform="rotate(-8 325 281)"/>
+            </g>
+            <g id="coin-layer"></g>
+          </svg>
+          <p class="art-caption" id="art-caption">Tap a house to see what each side pays for.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="intro-body">
+    <div class="pick">
+      <button data-open="houses">
+        <svg class="ico" viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20 16 8l14 12v18H2z" fill="var(--blue)"/><path d="M34 20 48 8l14 12v18H34z" fill="var(--s3)"/></svg>
+        <b>Compare two houses</b>
+        <span>Which home costs less to own once you count the mortgage, taxes, repairs and what you get back when you sell?</span>
+        <span class="go">Open →</span>
+      </button>
+      <button data-open="rentbuy">
+        <svg class="ico" viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20 16 8l14 12v18H2z" fill="var(--blue)"/><path d="M34 20 48 8l14 12v18H34z" fill="var(--green)"/></svg>
+        <b>Rent vs buy</b>
+        <span>Buy the home, or rent a similar one and invest the money you would have spent? See who ends up ahead, and when.</span>
+        <span class="go">Open →</span>
+      </button>
+      <button data-open="both">
+        <svg class="ico" viewBox="0 0 64 40" aria-hidden="true"><path d="M0 22 11 12l11 10v16H0z" fill="var(--blue)"/><path d="M21 22 32 12l11 10v16H21z" fill="var(--s3)"/><path d="M42 22 53 12l11 10v16H42z" fill="var(--green)"/></svg>
+        <b>Both</b>
+        <span>The full picture: rank the houses against each other, and test each one against renting.</span>
+        <span class="go">Open →</span>
+      </button>
+    </div>
+
+    <h2>What it counts</h2>
+    <p class="sub">The costs people forget are usually the ones that decide it.</p>
+    <div class="counts">
+      <div class="col buy">
+        <h3>If you buy</h3>
+        <div class="pills">
+          <span>Down payment</span><span>Closing costs</span><span>Mortgage interest</span><span>Equity you build</span>
+          <span>Property tax by ZIP</span><span>Home insurance</span><span>PMI</span><span>HOA fees</span>
+          <span>Maintenance &amp; yard work</span><span>New roof, HVAC, water heater</span><span>Home value growth</span>
+          <span>Selling costs</span><span>Months on the market</span><span>Tax deductions</span>
+        </div>
+      </div>
+      <div class="col rent">
+        <h3>If you rent</h3>
+        <div class="pills">
+          <span>Monthly rent</span><span>Rent increases every year</span><span>Renter's insurance</span>
+          <span>Security deposit</span><span>Breaking the lease</span><span>Investing the down payment</span>
+          <span>Investing what you save each month</span><span>Taxes on investment gains</span>
+        </div>
+      </div>
+    </div>
+
+    <h2>How it works</h2>
+    <p class="sub">Three steps, about two minutes.</p>
+    <div class="steps">
+      <div><b>Type your ZIP code</b>It fills in the local property-tax rate, typical home prices and rents, past price growth and today's mortgage rate.</div>
+      <div><b>Add homes and rentals</b>Enter at least two of each from Zillow, Redfin or any listing site, or start from the sample data.</div>
+      <div><b>See who comes out ahead</b>Charts for every stay length, plus what happens if prices or rents grow slower or faster than expected.</div>
+    </div>
+
+    <div class="intro-foot">
+      <span>Uses free public data from Zillow, the U.S. Census Bureau and Freddie Mac. An estimate, not financial advice.</span>
+      <button class="cta" data-open="both" style="font-size:14px;padding:9px 18px">Start comparing →</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="head-row">
+    <div>
+      <h1>Buy vs Rent</h1>
+      <p>Every cost of owning and renting in your ZIP code, month by month.</p>
+    </div>
+    <div class="head-controls">
+      <div class="segmented" role="group" aria-label="What to compare" id="modes">
+        <button data-mode="houses">Compare houses</button>
+        <button data-mode="rentbuy">Rent vs buy</button>
+        <button data-mode="both">Both</button>
+      </div>
+      <a class="head-link" href="#welcome">What is this?</a>
+      <label class="switch"><input type="checkbox" id="theme-toggle"><span class="track"></span>Dark mode</label>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="panel" id="inputs"></aside>
+
+  <main>
+    <div id="msg"></div>
+    <section class="panel heroes" id="hero"></section>
+
+    <!-- rent vs buy -->
+    <section class="panel" data-show="rentbuy both">
+      <h2 id="rb-title">Net worth if you leave at the end of each year</h2>
+      <div class="tabs" id="rb-tabs"></div>
+      <div class="cases" id="rb-cases"></div>
+      <div class="legend">
+        <span style="--c: var(--s1)">Buy</span>
+        <span style="--c: var(--s2)">Rent</span>
+      </div>
+      <div class="chart-wrap">
+        <svg id="rb-chart" width="100%" height="320" role="img" aria-label="Net worth by year, buy vs rent"></svg>
+        <div class="tooltip" id="rb-tip"></div>
+      </div>
+      <details>
+        <summary>Show year-by-year table</summary>
+        <div class="scroll" id="rb-table"></div>
+      </details>
+    </section>
+
+    <!-- houses -->
+    <section class="panel" data-show="houses both">
+      <h2>House vs house: net cost of owning</h2>
+      <div class="legend" id="h-legend"></div>
+      <div class="chart-wrap">
+        <svg id="h-chart" width="100%" height="300" role="img" aria-label="Net cost of owning each home by year"></svg>
+        <div class="tooltip" id="h-tip"></div>
+      </div>
+      <p class="hint">Net cost if you sell at the end of each year — lower is better.</p>
+      <div class="scroll" id="homes" style="margin-top:14px"></div>
+      <p class="hint">Net cost = everything you pay (down payment, closing, mortgage, tax, insurance, repairs…)
+        minus the cash you get back when you sell. It leaves out investment earnings given up on the down payment.</p>
+    </section>
+
+    <section class="panel" data-show="houses">
+      <h2>Home details</h2>
+      <div class="tabs" id="h-tabs"></div>
+    </section>
+
+    <div class="two">
+      <section class="panel"><h2>First month: what you pay</h2><div id="month1"></div></section>
+      <section class="panel"><h2>Closing costs &amp; big repairs</h2><div id="upfront"></div></section>
+    </div>
+
+    <section class="panel" data-show="rentbuy both">
+      <h2>Every home vs every rental</h2>
+      <div class="scroll" id="combos"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const FIELDS = [
+  ["Your plans", "all", [
+    ["assumptions", "years", "Years you'll stay", "yrs", 1],
+    ["meta", "zip", "ZIP code", "text"],
+    ["assumptions", "married", "Married (filing jointly)", "bool"],
+  ]],
+  ["Mortgage", "all", [
+    ["buy_defaults", "interest_rate", "Interest rate", "%", 0.05],
+    ["buy_defaults", "down_payment_pct", "Down payment", "%", 1],
+    ["buy_defaults", "term_years", "Loan term", "select", [30, 20, 15]],
+    ["buy_defaults", "closing_cost_pct", "Closing costs", "%", 0.5],
+    ["buy_defaults", "pmi_rate", "PMI (if < 20% down)", "%", 0.1],
+  ]],
+  ["Owning costs", "all", [
+    ["buy_defaults", "property_tax_rate", "Property tax", "%", 0.1],
+    ["buy_defaults", "home_insurance_annual", "Home insurance / yr", "$", 100],
+    ["buy_defaults", "insurance_growth", "Insurance increase / yr", "%", 0.5],
+    ["buy_defaults", "regular_maintenance_pct", "Regular maintenance / yr", "%", 0.1],
+    ["buy_defaults", "yard_work_monthly", "Yard work / mo", "$", 10],
+    ["buy_defaults", "utilities_extra_monthly", "Extra utilities / mo", "$", 10],
+    ["buy_defaults", "appreciation", "Home price growth / yr", "%", 0.5],
+  ]],
+  ["Selling & leaving", "all", [
+    ["buy_defaults", "selling_cost_pct", "Agent + transfer tax", "%", 0.5],
+    ["buy_defaults", "pre_sale_prep_pct", "Repairs before selling", "%", 0.5],
+    ["buy_defaults", "months_on_market", "Months on market", "mo", 1],
+  ]],
+  ["Renting", "rent", [
+    ["rent_defaults", "annual_increase", "Rent increase / yr", "%", 0.5],
+    ["rent_defaults", "renters_insurance_annual", "Renter's insurance / yr", "$", 10],
+    ["rent_defaults", "security_deposit_months", "Deposit", "mo", 0.5],
+    ["rent_defaults", "broker_fee", "Broker fee", "$", 100],
+    ["rent_defaults", "early_termination_months", "Lease-break penalty", "mo", 0.5],
+  ]],
+  ["Investing & taxes", "all", [
+    ["assumptions", "investment_return", "Investment return / yr", "%", 0.5],
+    ["assumptions", "inflation", "Inflation / yr", "%", 0.5],
+    ["assumptions", "marginal_tax_rate", "Income tax bracket", "%", 1],
+    ["assumptions", "capital_gains_rate", "Capital gains tax", "%", 1],
+  ]],
+];
+const SALE_COLS = [["address", "Address", "text"], ["price", "Price", "number"], ["beds", "Beds", "number"],
+                   ["sqft", "Sqft", "number"], ["year_built", "Built", "number"], ["hoa_monthly", "HOA/mo", "number"],
+                   ["age:roof", "Roof age", "number"], ["age:hvac", "HVAC age", "number"]];
+const RENT_COLS = [["address", "Address", "text"], ["monthly_rent", "Rent/mo", "number"],
+                   ["beds", "Beds", "number"], ["sqft", "Sqft", "number"]];
+const SERIES = ["--s1", "--s2", "--s3", "--s4"];   // fixed order; chart shows at most 4 homes
+const RC_TYPES = ["Single Family", "Condo", "Townhouse", "Multi-Family", "Apartment", "Manufactured"];
+
+let scenario = null, report = null, selected = 0, timer = null;
+let mode = localStorage.getItem("mode") || "both";
+const rc = {beds: "", type: "Single Family", count: 3, status: "", hasKey: null};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = x => (x < 0 ? "-$" : "$") + Math.round(Math.abs(x)).toLocaleString();
+const kmoney = x => { const a = Math.abs(x); const s = x < 0 ? "-$" : "$";
+  return a >= 1e6 ? s + (a / 1e6).toFixed(1) + "M" : a >= 1000 ? s + Math.round(a / 1000) + "k" : s + Math.round(a); };
+const vclass = v => v === "CLOSE CALL" ? "CLOSE" : v;
+const round = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const usesRent = () => mode !== "houses";
+const STAYS = [3, 5, 7, 10, 20];
+let zipInfo = null, rates = null;                 // ZIP data for the current ZIP; national mortgage rate
+const filled = {};                                // "sec.key" -> where an auto-filled value came from
+const zipFiles = {};
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+
+/* ---------- backend: local Python server, or the same Python model running in the browser ---------- */
+const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js";
+const loadScript = src => new Promise((ok, fail) => {
+  const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = fail; document.head.appendChild(el);
+});
+const api = {
+  mode: null, py: null,
+  async init() {
+    // only the local Python server has /api; skip the check on a static host like GitHub Pages
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    if (local) try {
+      const r = await fetch("/api/status");
+      if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
+        this.mode = "server"; rc.hasKey = (await r.json()).rentcast_key; return;
+      }
+    } catch (e) { /* no server: fall through */ }
+    this.mode = "browser";
+    $("msg").innerHTML = `<div class="warn">Loading the model in your browser… the first visit takes a few seconds.</div>`;
+    await loadScript(PYODIDE_URL);
+    this.py = await loadPyodide();
+    this.py.FS.mkdirTree("/home/pyodide/rentvsbuy");
+    for (const f of ["__init__.py", "model.py", "compare.py", "report.py"]) {
+      const res = await fetch("rentvsbuy/" + f);
+      if (!res.ok) throw new Error("Couldn't load the model file " + f);
+      this.py.FS.writeFile("/home/pyodide/rentvsbuy/" + f, await res.text());
+    }
+    this.py.runPython("import sys, json\nsys.path.insert(0, '/home/pyodide')\nfrom rentvsbuy.report import build_report");
+    $("msg").innerHTML = "";
+  },
+  async example() {
+    return (await fetch(this.mode === "server" ? "/api/example" : "scenarios/example.json")).json();
+  },
+  async run(body) {
+    if (this.mode === "server") {
+      const res = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      return data;
+    }
+    this.py.globals.set("sc_json", JSON.stringify(body));
+    try { return JSON.parse(this.py.runPython("json.dumps(build_report(json.loads(sc_json)))")); }
+    catch (e) {
+      const lines = String(e.message || e).trim().split("\n");
+      throw new Error(lines[lines.length - 1].replace(/^\w+Error: /, ""));
+    }
+  },
+};
+
+/* ---------- theme ---------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("theme-toggle").checked = t === "dark";
+  $("theme-toggle-intro").checked = t === "dark";
+  localStorage.setItem("theme", t);
+  if (report) render();
+}
+$("theme-toggle").addEventListener("change", e => setTheme(e.target.checked ? "dark" : "light"));
+setTheme(localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+/* ---------- mode ---------- */
+function setMode(m) {
+  mode = m; localStorage.setItem("mode", m); selected = 0;
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  document.querySelectorAll("[data-show]").forEach(el => el.hidden = !el.dataset.show.split(" ").includes(m));
+  if (scenario) { renderInputs(); run(); }
+}
+document.querySelectorAll("#modes button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+/* ---------- inputs ---------- */
+function getVal(sec, key) { return sec === "meta" ? scenario[key] : (scenario[sec] || {})[key]; }
+function setVal(sec, key, v) { if (sec === "meta") scenario[key] = v; else (scenario[sec] ||= {})[key] = v; }
+
+function renderInputs() {
+  let h = "";
+  const groups = FIELDS.filter(([, show]) => show === "all" || usesRent());
+  for (const [title, , fields] of groups) {
+    h += `<h3>${title}</h3>`;
+    for (const [sec, key, label, unit, step] of fields) {
+      const id = `f-${sec}-${key}`, v = getVal(sec, key);
+      let ctl;
+      if (unit === "bool") ctl = `<label class="switch"><input type="checkbox" id="${id}" ${v ? "checked" : ""}><span class="track"></span></label>`;
+      else if (unit === "select") ctl = `<div class="inp"><select id="${id}">${step.map(o => `<option ${o == v ? "selected" : ""}>${o}</option>`).join("")}</select></div>`;
+      else if (unit === "text") ctl = `<div class="inp"><input id="${id}" value="${esc(v)}"></div>`;
+      else {
+        const shown = unit === "%" ? round((v ?? 0) * 100, 3) : (v ?? 0);
+        ctl = `<div class="inp" ${unit === "$" ? 'data-pre="$"' : `data-unit="${unit}"`}>` +
+              `<input type="number" id="${id}" value="${shown}" step="${step}" ${key === "appreciation" ? "" : 'min="0"'}></div>`;
+      }
+      const tag = filled[sec + "." + key] ? `<span class="tag" title="${esc(filled[sec + "." + key])}">${esc(filled[sec + "." + key].split(":")[0])}</span>` : "";
+      h += `<div class="field"><label for="${id}">${label}${tag}</label>${ctl}</div>`;
+      if (key === "years") h += `<div class="chips" role="group" aria-label="Quick stay lengths">${STAYS.map(y =>
+        `<button data-stay="${y}" class="${Number(v) === y ? "on" : ""}">${y} yrs</button>`).join("")}</div>`;
+      if (key === "zip") h += `<div id="zip-card">${zipCardHtml()}</div>`;
+    }
+  }
+  const opt = (vals, cur, label = v => v) => vals.map(v => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(label(v))}</option>`).join("");
+  if (api.mode === "server") h += `<h3>Find listings in this ZIP</h3>
+    <div class="field"><label for="rc-beds">Bedrooms</label><div class="inp"><select id="rc-beds">${opt(["", 1, 2, 3, 4, 5], rc.beds, v => v === "" ? "Any" : v)}</select></div></div>
+    <div class="field"><label for="rc-type">Property type</label><div class="inp"><select id="rc-type">${opt(["", ...RC_TYPES], rc.type, v => v || "Any")}</select></div></div>
+    <div class="field"><label for="rc-count">How many of each</label><div class="inp"><select id="rc-count">${opt([2, 3, 4, 5, 6], rc.count)}</select></div></div>
+    <p><button class="primary" id="rc-find">Find listings with RentCast</button></p>
+    <div class="hint" id="rc-status">${rc.status ? esc(rc.status) : rc.hasKey === false ? "No RentCast API key set yet — see the instructions in PLAN.md." : ""}</div>`;
+  else h += `<h3>Listings</h3><p class="hint" style="margin-top:0">Automatic listing lookup (RentCast) works when the app runs on your own computer.
+    Here, type listings in from Zillow, Redfin or Realtor.com.</p>`;
+  h += listingEditor("for_sale", "Homes for sale", SALE_COLS, true);
+  if (usesRent()) h += listingEditor("for_rent", "Homes for rent", RENT_COLS, false);
+  h += `<p class="hint">Look up at least two of each in your ZIP on Zillow, Redfin or Realtor.com and type them in.
+        Sample listings loaded — type a 5-digit ZIP above to fill in local tax and growth data.</p>
+        <p><button id="reset">Reset to sample data</button></p>`;
+  $("inputs").innerHTML = h;
+
+  for (const [, , fields] of groups) for (const [sec, key, , unit] of fields) {
+    const el = $(`f-${sec}-${key}`);
+    el.addEventListener(unit === "bool" ? "change" : "input", () => {
+      let v;
+      if (unit === "bool") v = el.checked;
+      else if (unit === "text") v = el.value;
+      else if (unit === "select") v = Number(el.value);
+      else { v = parseFloat(el.value); if (isNaN(v)) return; if (unit === "%") v = v / 100; }
+      setVal(sec, key, v);
+      if (filled[sec + "." + key]) { delete filled[sec + "." + key]; el.closest(".field").querySelector(".tag")?.remove(); }
+      if (key === "years") document.querySelectorAll("[data-stay]").forEach(b => b.classList.toggle("on", +b.dataset.stay === v));
+      if (key === "zip") zipChanged();
+      schedule();
+    });
+  }
+  document.querySelectorAll("[data-stay]").forEach(b => b.addEventListener("click", () => {
+    setVal("assumptions", "years", +b.dataset.stay); renderInputs(); run();
+  }));
+  bindZipCard();
+  document.querySelectorAll("[data-list]").forEach(el => el.addEventListener("input", () => {
+    const item = scenario[el.dataset.list][+el.dataset.i], key = el.dataset.key;
+    const v = el.type === "number" ? (el.value === "" ? null : parseFloat(el.value)) : el.value;
+    if (key.startsWith("age:")) {
+      item.ages ||= {};
+      if (v === null) delete item.ages[key.slice(4)]; else item.ages[key.slice(4)] = v;
+    } else item[key] = v;
+    schedule();
+  }));
+  document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    scenario[b.dataset.del].splice(+b.dataset.i, 1); selected = 0; renderInputs(); run();
+  }));
+  document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
+    const list = b.dataset.add, n = scenario[list].length + 1;
+    scenario[list].push(list === "for_sale"
+      ? {address: `Home ${n}`, price: 400000, beds: 3, sqft: 1700, hoa_monthly: 0, ages: {}}
+      : {address: `Rental ${n}`, monthly_rent: 2300, beds: 3, sqft: 1700});
+    renderInputs(); run();
+  }));
+  $("reset").addEventListener("click", loadExample);
+  if (api.mode === "server") {
+    $("rc-beds").addEventListener("change", e => rc.beds = e.target.value);
+    $("rc-type").addEventListener("change", e => rc.type = e.target.value);
+    $("rc-count").addEventListener("change", e => rc.count = +e.target.value);
+    $("rc-find").addEventListener("click", findListings);
+  }
+}
+
+function listingEditor(list, title, cols, isSale) {
+  const cards = scenario[list].map((item, i) => {
+    const color = isSale ? (i < SERIES.length ? `var(${SERIES[i]})` : "var(--border)") : "var(--green)";
+    return `<div class="card" style="--c:${color}">` + cols.map(([key, label, type]) => {
+      const v = key.startsWith("age:") ? (item.ages || {})[key.slice(4)] : item[key];
+      return `<label class="${key === "address" ? "wide" : ""}"><span>${label}</span><input type="${type}" value="${esc(v ?? "")}"
+              data-list="${list}" data-i="${i}" data-key="${key}" ${type === "number" ? 'min="0"' : ""}></label>`;
+    }).join("") + `<button class="icon del" data-del="${list}" data-i="${i}" title="Remove" aria-label="Remove">×</button></div>`;
+  }).join("");
+  return `<div class="listings-head"><h2>${title}</h2><button data-add="${list}">+ Add</button></div>${cards}`;
+}
+
+function schedule() { clearTimeout(timer); timer = setTimeout(run, 350); }
+
+async function run() {
+  const body = JSON.parse(JSON.stringify(scenario));
+  body.for_sale = body.for_sale.filter(s => s.price > 0);
+  body.for_rent = usesRent() ? body.for_rent.filter(r => r.monthly_rent > 0) : [];
+  if (usesRent() && !body.for_rent.length) {
+    $("msg").innerHTML = `<div class="error">Add at least one rental with a monthly rent to compare renting with buying — or switch to “Compare houses”.</div>`;
+    return;
+  }
+  if (mode === "houses" && body.for_sale.length < 2) {
+    $("msg").innerHTML = `<div class="warn">Add a second home for sale to compare houses.</div>`;
+  }
+  try {
+    report = await api.run(body);
+    if (selected >= report.details.length) selected = 0;
+    render();
+  } catch (e) {
+    const msg = e instanceof TypeError ? "Can't reach the model server. Is server.py running?" : e.message;
+    $("msg").innerHTML = `<div class="error">${esc(msg)}</div>`;
+  }
+}
+
+/* ---------- results ---------- */
+function render() {
+  const r = report;
+  $("msg").innerHTML = r.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("");
+  const d = r.details[selected];
+  let hero = "";
+
+  if (usesRent() && r.combos.length) {
+    const wins = {BUY: 0, RENT: 0, "CLOSE CALL": 0};
+    r.combos.forEach(c => wins[c.verdict]++);
+    const top = Object.entries(wins).sort((a, b) => b[1] - a[1])[0][0];
+    const avgAdv = r.combos.reduce((s, c) => s + c.buy_advantage, 0) / r.combos.length;
+    const mixed = wins[top] * 2 <= r.combos.length && r.combos.length > 1;
+    const headline = mixed
+      ? `Mixed: buying wins ${wins.BUY}, renting wins ${wins.RENT}${wins["CLOSE CALL"] ? `, ${wins["CLOSE CALL"]} too close to call` : ""}`
+      : `${top === "BUY" ? "Buying wins" : top === "RENT" ? "Renting wins" : "It's a close call"} in ${wins[top]} of ${r.combos.length} pairings`;
+    hero += `<div class="hero"><div class="badge ${mixed ? "CLOSE" : vclass(top)}">${mixed ? "MIXED" : top === "CLOSE CALL" ? "CLOSE" : top}</div><div>
+        <div class="eyebrow">Rent vs buy</div>
+        <div class="big">${headline}</div>
+        <div class="sub">Staying ${r.years} years · on average buying leaves you
+          ${money(Math.abs(avgAdv))} ${avgAdv >= 0 ? "richer" : "poorer"} than renting</div></div></div>`;
+  }
+  if (mode !== "rentbuy") {
+    const best = r.homes[0], second = r.homes[1];
+    hero += `<div class="hero"><div class="badge BEST">BEST</div><div>
+        <div class="eyebrow">House vs house</div>
+        <div class="big">${esc(best.home)} costs the least to own</div>
+        <div class="sub">${second ? `${money(second.net_cost - best.net_cost)} less than ${esc(second.home)} over ${r.years} years · `
+          : ""}${money(best.per_month)}/mo net cost</div></div></div>`;
+  }
+  $("hero").innerHTML = hero;
+
+  // tabs (home vs rental in rent modes, homes in houses mode)
+  const tabsHtml = r.details.map((x, i) =>
+    `<button class="${i === selected ? "on" : ""}" data-tab="${i}">${esc(x.home)}${x.rental ? " vs " + esc(x.rental) : ""}</button>`).join("");
+  $("rb-tabs").innerHTML = usesRent() ? tabsHtml : "";
+  $("h-tabs").innerHTML = mode === "houses" ? tabsHtml : "";
+  document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { selected = +b.dataset.tab; render(); }));
+
+  if (usesRent() && d.rental) { renderRentBuy(d); renderCases(d); }
+  if (mode !== "rentbuy") renderHouses();
+  renderMonth1(d);
+  renderUpfront(d);
+  if (usesRent()) renderCombos();
+}
+
+function renderRentBuy(d) {
+  const r = report;
+  const be = d.break_even_year ? `buying wins from year ${d.break_even_year}` : `buying never catches up within ${r.years} years`;
+  $("rb-title").innerHTML = `Net worth if you leave at the end of each year
+    <span class="pill ${vclass(d.verdict)}">${d.verdict}</span><span class="muted" style="font-size:13px">${be}</span>`;
+  drawLines("rb-chart", "rb-tip", d.years.map(y => y.year), [
+    {name: "Buy", color: css("--s1"), values: d.years.map(y => y.buyer_net_worth)},
+    {name: "Rent", color: css("--s2"), values: d.years.map(y => y.renter_net_worth)},
+  ], {marker: d.break_even_year, markerLabel: "break-even",
+      footer: i => { const a = d.years[i].buy_advantage; return `${a >= 0 ? "Buying" : "Renting"} ahead by ${money(Math.abs(a))}`; }});
+  $("rb-table").innerHTML = `<table class="data"><thead><tr><th>Year</th><th>Home value</th><th>Loan left</th>
+    <th>Paid (own)</th><th>Paid (rent)</th><th>Buyer net worth</th><th>Renter net worth</th><th>Buy − Rent</th></tr></thead><tbody>` +
+    d.years.map(y => `<tr><td>${y.year}</td><td>${money(y.home_value)}</td><td>${money(y.loan_balance)}</td>
+      <td>${money(y.buyer_paid_to_date)}</td><td>${money(y.renter_paid_to_date)}</td><td>${money(y.buyer_net_worth)}</td>
+      <td>${money(y.renter_net_worth)}</td><td>${money(y.buy_advantage)}</td></tr>`).join("") + "</tbody></table>";
+}
+
+function renderCases(d) {
+  const r = report, gc = d.growth_cases;
+  const one = (label, adv, be, verdictText, sub, mid) => `<div class="case ${mid ? "mid" : ""}">
+      <div class="k">${label}</div>
+      <div class="v">${adv >= 0 ? "Buying" : "Renting"} ahead by ${kmoney(Math.abs(adv))}</div>
+      <div class="s">${be ? "Break-even: year " + be : "No break-even within " + r.years + " yrs"}</div>
+      <div class="s">${sub}</div></div>`;
+  const desc = c => `Prices ${pct(c.appreciation)}/yr, rents ${pct(c.rent_increase)}/yr`;
+  $("rb-cases").innerHTML =
+    one("If growth is slower", gc.slower.buy_advantage, gc.slower.break_even_year, gc.slower.verdict, desc(gc.slower)) +
+    one("Your assumptions", d.buy_advantage, d.break_even_year, d.verdict,
+        `Prices ${pct(d.appreciation)}/yr, rents ${pct(d.rent_increase)}/yr`, true) +
+    one("If growth is faster", gc.faster.buy_advantage, gc.faster.break_even_year, gc.faster.verdict, desc(gc.faster));
+}
+
+function renderHouses() {
+  const r = report, shown = r.details.slice(0, SERIES.length);
+  const color = i => css(SERIES[i]);
+  const idx = name => r.details.findIndex(x => x.home === name);
+  $("h-legend").innerHTML = shown.map((x, i) => `<span style="--c:var(${SERIES[i]})">${esc(x.home)}</span>`).join("") +
+    (r.details.length > SERIES.length ? `<span class="muted">chart shows the first ${SERIES.length} homes</span>` : "");
+  drawLines("h-chart", "h-tip", shown[0].years.map(y => y.year),
+    shown.map((x, i) => ({name: x.home, color: color(i), values: x.years.map(y => y.buyer_paid_to_date - y.sale_proceeds)})),
+    {title: i => `Sell after year ${i + 1}`});
+  $("homes").innerHTML = `<table class="data"><thead><tr><th>#</th><th class="l">Home</th><th>Price</th><th>$/sqft</th><th>Cash in</th>
+      <th>Closing costs</th><th>Month 1</th><th>Big repairs</th><th>Selling costs</th><th>Total paid</th><th>Cash back</th><th>Net cost</th><th>Per month</th></tr></thead><tbody>` +
+    r.homes.map((h, i) => { const k = idx(h.home);
+      const sw = k > -1 && k < SERIES.length ? `<span class="dot" style="background:var(${SERIES[k]})"></span>` : "";
+      return `<tr class="${i === 0 ? "best" : ""}"><td>${i + 1}</td><td class="l">${sw}${esc(h.home)}</td><td>${money(h.price)}</td>
+      <td>${h.price_per_sqft ? money(h.price_per_sqft) : "–"}</td><td>${money(h.cash_in)}</td><td>${money(h.closing_costs)}</td><td>${money(h.month1)}</td>
+      <td>${money(h.big_repairs)}</td><td>${money(h.selling_costs)}</td><td>${money(h.total_paid)}</td><td>${money(h.cash_back)}</td>
+      <td>${money(h.net_cost)}</td><td>${money(h.per_month)}</td></tr>`; }).join("") + "</tbody></table>";
+}
+
+function renderMonth1(d) {
+  const own = Object.entries(d.first_month_buy), rent = usesRent() && d.rental ? Object.entries(d.first_month_rent) : [];
+  const sum = a => a.reduce((s, [, v]) => s + v, 0);
+  const n = Math.max(own.length, rent.length);
+  let m = `<p class="muted" style="margin:0 0 6px">${esc(d.home)}${rent.length ? " vs " + esc(d.rental) : ""}</p>
+    <table class="data"><thead><tr><th class="l">Owning</th><th></th>${rent.length ? '<th class="l">Renting</th><th></th>' : ""}</tr></thead><tbody>`;
+  for (let i = 0; i < n; i++) m += `<tr><td class="l">${own[i] ? esc(own[i][0]) : ""}</td><td>${own[i] ? money(own[i][1]) : ""}</td>` +
+      (rent.length ? `<td class="l">${rent[i] ? esc(rent[i][0]) : ""}</td><td>${rent[i] ? money(rent[i][1]) : ""}</td>` : "") + `</tr>`;
+  m += `<tr class="best"><td class="l">Total</td><td>${money(sum(own))}</td>${rent.length ? `<td class="l">Total</td><td>${money(sum(rent))}</td>` : ""}</tr></tbody></table>
+        <p class="hint">Mortgage: ${money(d.monthly_payment)}/mo principal &amp; interest at ${round(d.interest_rate * 100, 3)}% for ${d.term_years} years.
+        ${rent.length ? `Owning costs ${money(sum(own) - sum(rent))} ${sum(own) >= sum(rent) ? "more" : "less"} per month to start.` : ""}</p>`;
+  $("month1").innerHTML = m;
+}
+
+function renderUpfront(d) {
+  $("upfront").innerHTML = `<p class="muted" style="margin:0 0 6px">${esc(d.home)}</p><table class="data"><tbody>
+      <tr><td class="l">Down payment (${pct(d.down_payment_pct, 0)})</td><td>${money(d.down_payment)}</td></tr>
+      <tr><td class="l">Closing costs (${pct(d.closing_cost_pct)})</td><td>${money(d.closing_costs)}</td></tr>
+      <tr class="total"><td class="l"><b>Cash to buy</b></td><td><b>${money(d.upfront_buy)}</b></td></tr>
+      ${usesRent() && d.rental ? `<tr><td class="l">Cash to rent (deposit + broker fee)</td><td>${money(d.upfront_rent)}</td></tr>` : ""}
+      </tbody></table>
+      <h3 style="margin-top:16px">Closing costs when you sell</h3><table class="data"><tbody>
+      <tr><td class="l">Agent, transfer tax &amp; prep (${pct(d.selling_cost_pct)})</td><td>${money(d.selling_costs)}</td></tr>
+      </tbody></table>
+      <p class="hint">Buying: lender, title, appraisal and inspection fees. Selling: a share of the
+        ${money(d.years[d.years.length - 1].home_value)} expected sale price in year ${d.years[d.years.length - 1].year}.</p><h3 style="margin-top:16px">Big repairs while you own it</h3>` +
+    (d.big_repairs.length ? `<table class="data"><tbody>` + d.big_repairs.map(e =>
+      `<tr><td class="l">Year ${e.year}: ${esc(e.item.replace(/_/g, " "))}</td><td>${money(e.cost)}</td></tr>`).join("") + `</tbody></table>`
+      : `<p class="muted">None due during your stay.</p>`);
+}
+
+function renderCombos() {
+  $("combos").innerHTML = `<table class="data"><thead><tr><th class="l">Buy</th><th class="l">vs Rent</th><th>Buyer net worth</th>
+      <th>Renter net worth</th><th>Buy − Rent</th><th>Break-even</th><th class="l">Verdict</th></tr></thead><tbody>` +
+    report.combos.map(c => `<tr><td class="l">${esc(c.home)}</td><td class="l">${esc(c.rental)}</td><td>${money(c.buyer_net_worth)}</td>
+      <td>${money(c.renter_net_worth)}</td><td>${money(c.buy_advantage)}</td>
+      <td>${c.break_even_year ? "year " + c.break_even_year : "never"}</td>
+      <td class="l"><span class="pill ${vclass(c.verdict)}">${c.verdict}</span></td></tr>`).join("") + "</tbody></table>";
+}
+
+/* ---------- line chart ---------- */
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const ticks = []; for (let v = Math.floor(lo / step) * step; v <= hi + step * 0.001; v += step) ticks.push(v);
+  if (ticks[ticks.length - 1] < hi) ticks.push(ticks[ticks.length - 1] + step);
+  return ticks;
+}
+
+function drawLines(svgId, tipId, years, series, opts = {}) {
+  const svg = $(svgId), W = svg.clientWidth || 700, H = +svg.getAttribute("height");
+  const longest = Math.max(...series.map(s => s.name.length));
+  const M = {l: 64, r: Math.min(150, 16 + longest * 7), t: 14, b: 34};
+  const N = years.length;
+  const vals = series.flatMap(s => s.values);
+  const ticks = niceTicks(Math.min(0, ...vals), Math.max(...vals));
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const X = i => N === 1 ? (M.l + W - M.r) / 2 : M.l + (i / (N - 1)) * (W - M.l - M.r);
+  const Y = v => M.t + (1 - (v - y0) / (y1 - y0)) * (H - M.t - M.b);
+  const muted = css("--text-muted"), grid = css("--grid"), sec = css("--text-secondary"), surf = css("--surface-1");
+  let s = "";
+  for (const t of ticks) s += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t === 0 ? muted : grid}" stroke-width="1"/>
+      <text x="${M.l - 8}" y="${Y(t) + 4}" text-anchor="end" fill="${muted}" font-size="12">${kmoney(t)}</text>`;
+  const every = Math.ceil(N / 12);
+  years.forEach((yr, i) => { if (i % every === 0 || i === N - 1)
+    s += `<text x="${X(i)}" y="${H - 12}" text-anchor="middle" fill="${muted}" font-size="12">Yr ${yr}</text>`; });
+  if (opts.marker) {
+    const i = years.indexOf(opts.marker);
+    if (i > -1) s += `<line x1="${X(i)}" x2="${X(i)}" y1="${M.t}" y2="${H - M.b}" stroke="${muted}" stroke-dasharray="3 4"/>
+          <text x="${X(i) + 6}" y="${M.t + 12}" fill="${sec}" font-size="12">${opts.markerLabel}</text>`;
+  }
+  for (const ser of [...series].reverse()) {
+    s += N === 1 ? `<circle cx="${X(0)}" cy="${Y(ser.values[0])}" r="4" fill="${ser.color}"/>`
+      : `<polyline points="${ser.values.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}" fill="none" stroke="${ser.color}"
+           stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  // direct end labels, spread so they never collide
+  const labels = series.map(ser => ({name: ser.name, y: Y(ser.values[N - 1])})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 15);
+  for (const l of labels) s += `<text x="${W - M.r + 8}" y="${l.y + 4}" fill="${sec}" font-size="12">${esc(l.name)}</text>`;
+  s += `<g class="hover" style="display:none"><line class="hx" y1="${M.t}" y2="${H - M.b}" stroke="${muted}"/>` +
+       series.map(ser => `<circle class="hd" r="5" fill="${ser.color}" stroke="${surf}" stroke-width="2"/>`).join("") + `</g>
+        <rect class="hit" x="${M.l - 10}" y="0" width="${W - M.l - M.r + 20}" height="${H}" fill="transparent"/>`;
+  svg.innerHTML = s;
+
+  const tip = $(tipId), hover = svg.querySelector(".hover"), dots = svg.querySelectorAll(".hd"), hx = svg.querySelector(".hx");
+  const hit = svg.querySelector(".hit");
+  hit.addEventListener("mousemove", ev => {
+    const rect = svg.getBoundingClientRect(), mx = ev.clientX - rect.left;
+    const i = N === 1 ? 0 : Math.max(0, Math.min(N - 1, Math.round((mx - M.l) / (W - M.l - M.r) * (N - 1))));
+    hover.style.display = "";
+    hx.setAttribute("x1", X(i)); hx.setAttribute("x2", X(i));
+    series.forEach((ser, k) => { dots[k].setAttribute("cx", X(i)); dots[k].setAttribute("cy", Y(ser.values[i])); });
+    const rows = series.map(ser => ({...ser, v: ser.values[i]})).sort((a, b) => b.v - a.v);
+    tip.innerHTML = `<b>${opts.title ? opts.title(i) : `Leave after year ${years[i]}`}</b><br>` +
+      rows.map(rw => `<span class="sw" style="background:${rw.color}"></span>${esc(rw.name)} ${money(rw.v)}`).join("<br>") +
+      (opts.footer ? `<br><span class="muted">${opts.footer(i)}</span>` : "");
+    tip.style.display = "block";
+    const tx = X(i) + 14 + tip.offsetWidth > W ? X(i) - tip.offsetWidth - 14 : X(i) + 14;
+    tip.style.left = tx + "px"; tip.style.top = (M.t + 10) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { hover.style.display = "none"; tip.style.display = "none"; });
+}
+
+/* ---------- listings lookup ---------- */
+async function findListings() {
+  const zip = String(scenario.zip || "").trim();
+  if (!/^\d{5}$/.test(zip)) { $("rc-status").textContent = "Enter a 5-digit ZIP code above first."; return; }
+  $("rc-find").disabled = true; $("rc-status").textContent = `Looking up listings in ${zip}…`;
+  try {
+    const q = new URLSearchParams({zip, beds: rc.beds, type: rc.type, count: rc.count});
+    const res = await fetch("/api/listings?" + q), data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    if (!data.for_sale.length || (usesRent() && !data.for_rent.length)) {
+      rc.status = `Found ${data.found_for_sale} for sale and ${data.found_for_rent} for rent in ${zip} — not enough to compare. Try "Any" bedrooms or property type.`;
+      $("rc-status").textContent = rc.status; return;
+    }
+    scenario.for_sale = data.for_sale;
+    if (data.for_rent.length) scenario.for_rent = data.for_rent;
+    selected = 0;
+    rc.status = `Found ${data.found_for_sale} for sale and ${data.found_for_rent} for rent in ${zip}. ` +
+      `Showing the ${data.for_sale.length} homes nearest the median price and the most similar rentals. ` +
+      `Roof and HVAC ages aren't listed — fill them in if you know them, otherwise they're assumed half-way through their life.`;
+    renderInputs(); run();
+  } catch (e) {
+    rc.status = e.message || "Lookup failed."; $("rc-status").textContent = rc.status;
+  } finally { const b = $("rc-find"); if (b) b.disabled = false; }
+}
+
+/* ---------- ZIP-code data ---------- */
+async function zipRecord(zip) {
+  const p = zip.slice(0, 3);
+  if (!(p in zipFiles)) {
+    try { const r = await fetch(`data/zip/${p}.json`); zipFiles[p] = r.ok ? await r.json() : {}; }
+    catch (e) { zipFiles[p] = {}; }
+  }
+  return zipFiles[p][zip] || null;
+}
+
+let zipTimer = null, taxBeforeZip = null;
+function zipChanged() {
+  clearTimeout(zipTimer);
+  zipTimer = setTimeout(async () => {
+    const zip = String(scenario.zip || "").trim();
+    if (!/^\d{5}$/.test(zip)) { zipInfo = null; refreshZipCard(); return; }
+    const rec = await zipRecord(zip);
+    if (String(scenario.zip).trim() !== zip) return;          // typed on meanwhile
+    zipInfo = {zip, rec};
+    const TAX = "buy_defaults.property_tax_rate";
+    if (!(rec && rec.tax) && filled[TAX] && filled[TAX].startsWith("ZIP ")) {
+      // the rate on screen came from a different ZIP: put back the rate from before any ZIP lookup
+      delete filled[TAX];
+      setVal("buy_defaults", "property_tax_rate", taxBeforeZip);
+      const el = $("f-buy_defaults-property_tax_rate");
+      if (el) { el.value = round(taxBeforeZip * 100, 3); el.closest(".field").querySelector(".tag")?.remove(); }
+      run();
+    }
+    if (rec && rec.tax) {
+      if (!(filled[TAX] || "").startsWith("ZIP ")) taxBeforeZip = getVal("buy_defaults", "property_tax_rate");
+      setVal("buy_defaults", "property_tax_rate", rec.tax);
+      filled["buy_defaults.property_tax_rate"] = `ZIP ${zip}: median tax paid ÷ median home value (Census ACS)`;
+      const el = $("f-buy_defaults-property_tax_rate");
+      if (el) { el.value = round(rec.tax * 100, 3); markFilled(el, "buy_defaults.property_tax_rate"); }
+      run();
+    }
+    refreshZipCard();
+  }, 300);
+}
+
+function markFilled(el, k) {
+  const lab = el.closest(".field").querySelector("label");
+  lab.querySelector(".tag")?.remove();
+  lab.insertAdjacentHTML("beforeend", `<span class="tag" title="${esc(filled[k])}">${esc(filled[k].split(":")[0])}</span>`);
+}
+
+function zipCardHtml() {
+  if (!zipInfo) return "";
+  const {zip, rec} = zipInfo;
+  if (!rec) return `<div class="zip-card">No data for ZIP ${esc(zip)}. Enter the property tax rate and growth yourself.</div>`;
+  const row = (k, v) => v == null ? "" : `<div class="row"><span>${k}</span><span>${v}</span></div>`;
+  const g = [rec.pg5 != null && `${pct(rec.pg5)} (5 yr)`, rec.pg10 != null && `${pct(rec.pg10)} (10 yr)`,
+             rec.pg20 != null && `${pct(rec.pg20)} (20 yr)`].filter(Boolean).join(" · ");
+  return `<div class="zip-card"><b>${esc(rec.place || "ZIP " + zip)}</b>
+    ${rec.metro ? `<div class="muted" style="font-size:12px">${esc(rec.metro)}</div>` : ""}
+    ${row("Typical home value", rec.price ? money(rec.price) : null)}
+    ${row("Typical rent (all sizes)", rec.rent ? money(rec.rent) + "/mo" : null)}
+    ${row("Property tax rate", rec.tax ? pct(rec.tax, 2) : null)}
+    ${row("Past home price growth / yr", g || null)}
+    ${row("Past rent growth / yr", rec.rg5 != null ? `${pct(rec.rg5)} (5 yr)` : null)}
+    ${rec.note ? `<div class="hint" style="margin-top:4px">Note: ${esc(rec.note)}.</div>` : ""}
+    <div class="acts">
+      ${rec.pg10 != null ? `<button data-zip-use="appreciation">Use ${pct(rec.pg10)} price growth</button>` : ""}
+      ${rec.rg5 != null && usesRent() ? `<button data-zip-use="rent">Use ${pct(rec.rg5)} rent growth</button>` : ""}
+      ${rec.price ? `<button data-zip-use="typical">Add typical home${rec.rent && usesRent() ? " &amp; rental" : ""}</button>` : ""}
+    </div>
+    <div class="hint">Past growth isn't a promise — the future can differ. Sources: Zillow, US Census.</div></div>`;
+}
+
+function refreshZipCard() { const c = $("zip-card"); if (c) { c.innerHTML = zipCardHtml(); bindZipCard(); } }
+
+function bindZipCard() {
+  document.querySelectorAll("[data-zip-use]").forEach(b => b.addEventListener("click", () => {
+    const {zip, rec} = zipInfo, what = b.dataset.zipUse;
+    if (what === "appreciation") {
+      setVal("buy_defaults", "appreciation", rec.pg10);
+      filled["buy_defaults.appreciation"] = `ZIP ${zip}: past 10-year yearly growth (Zillow)`;
+    } else if (what === "rent") {
+      setVal("rent_defaults", "annual_increase", Math.max(0, rec.rg5));
+      filled["rent_defaults.annual_increase"] = `ZIP ${zip}: past 5-year yearly rent growth (Zillow)`;
+    } else {
+      scenario.for_sale.push({address: `Typical home in ${zip}`, price: rec.price, beds: null, sqft: null, hoa_monthly: 0, ages: {}});
+      if (rec.rent && usesRent()) scenario.for_rent.push({address: `Typical rental in ${zip}`, monthly_rent: rec.rent, beds: null, sqft: null});
+    }
+    renderInputs(); run();
+  }));
+}
+
+async function loadRates() {
+  if (rates === null) {
+    try { const r = await fetch("data/rates.json"); rates = r.ok ? await r.json() : false; } catch (e) { rates = false; }
+  }
+  if (rates && rates.mortgage_30y) {
+    setVal("buy_defaults", "interest_rate", rates.mortgage_30y);
+    const d = new Date(rates.as_of + "T12:00:00").toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
+    filled["buy_defaults.interest_rate"] = `US avg: Freddie Mac 30-year average, week of ${d}. Your own rate depends on credit score and down payment.`;
+  }
+}
+
+async function loadExample() {
+  scenario = await api.example();
+  for (const k in filled) delete filled[k];
+  zipInfo = null;
+  await loadRates();
+  selected = 0; rc.status = ""; renderInputs(); run();
+}
+
+/* ---------- intro page ---------- */
+const ART_TEXT = {
+  buy: "<b>Buying:</b> down payment, mortgage, tax, insurance and repairs. But every payment builds equity, and the home can grow in value.",
+  rent: "<b>Renting:</b> rent goes up every year. But your down payment stays invested, and you can leave when the lease ends.",
+};
+function showIntro(on) {
+  document.body.classList.toggle("intro-open", on);
+  window.scrollTo(0, 0);
+  if (!on && report) render();
+}
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
+  setMode(b.dataset.open);
+  if (location.hash === "#calculator") showIntro(false); else location.hash = "calculator";
+}));
+window.addEventListener("hashchange", () => showIntro(location.hash !== "#calculator"));
+$("theme-toggle-intro").addEventListener("change", e => setTheme(e.target.checked ? "dark" : "light"));
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function popCoins(cx) {
+  if (calm.matches) return;
+  const NS = "http://www.w3.org/2000/svg", layer = $("coin-layer");
+  for (let i = 0; i < 7; i++) {
+    const g = document.createElementNS(NS, "g");
+    g.innerHTML = `<circle r="11" fill="#f4b63f" stroke="#d99a1e" stroke-width="2.5"/>` +
+      `<text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#8a5a00">$</text>`;
+    layer.appendChild(g);
+    const dx = (Math.random() - .5) * 170, up = 90 + Math.random() * 80, x0 = cx + (Math.random() - .5) * 40;
+    g.animate([
+      {transform: `translate(${x0}px, 200px) scale(.4)`, opacity: 0},
+      {transform: `translate(${x0 + dx * .6}px, ${200 - up}px) scale(1)`, opacity: 1, offset: .55},
+      {transform: `translate(${x0 + dx}px, ${200 - up * .7}px) scale(.8)`, opacity: 0},
+    ], {duration: 1100 + Math.random() * 400, delay: i * 60, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both"})
+      .onfinish = () => g.remove();
+  }
+}
+[["buy", 165], ["rent", 435]].forEach(([k, cx]) => {
+  const h = $("house-" + k);
+  const act = () => {
+    document.querySelectorAll(".house").forEach(x => x.classList.toggle("on", x === h));
+    $("art-caption").innerHTML = ART_TEXT[k];
+    popCoins(cx);
+  };
+  h.addEventListener("click", act);
+  h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
+});
+window.addEventListener("resize", () => report && render());
+setMode(mode);
+api.init().then(loadExample).catch(e => {
+  $("msg").innerHTML = `<div class="error">Couldn't start the model: ${esc(e.message || e)}</div>`;
+});
+</script>
+</body>
+</html>

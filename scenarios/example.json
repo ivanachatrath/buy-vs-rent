@@ -1,0 +1,61 @@
+{
+  "_note": "SAMPLE NUMBERS ONLY. Replace listings with real ones from Zillow/Redfin/Realtor for your ZIP, and update the rate and tax rate.",
+  "zip": "SAMPLE",
+
+  "assumptions": {
+    "years": 7,
+    "investment_return": 0.06,
+    "inflation": 0.03,
+    "marginal_tax_rate": 0.24,
+    "married": true,
+    "state_income_tax_annual": 0,
+    "capital_gains_rate": 0.15
+  },
+
+  "buy_defaults": {
+    "down_payment_pct": 0.20,
+    "interest_rate": 0.0625,
+    "term_years": 30,
+    "closing_cost_pct": 0.03,
+    "pmi_rate": 0.006,
+    "property_tax_rate": 0.018,
+    "home_insurance_annual": 2400,
+    "insurance_growth": 0.06,
+    "regular_maintenance_pct": 0.01,
+    "yard_work_monthly": 120,
+    "utilities_extra_monthly": 80,
+    "appreciation": 0.035,
+    "selling_cost_pct": 0.06,
+    "pre_sale_prep_pct": 0.01,
+    "months_on_market": 2
+  },
+
+  "rent_defaults": {
+    "annual_increase": 0.04,
+    "renters_insurance_annual": 200,
+    "security_deposit_months": 1,
+    "broker_fee": 0,
+    "lease_term_months": 12,
+    "early_termination_months": 2
+  },
+
+  "big_items": [
+    {"name": "roof",          "cost": 15000, "lifespan_years": 25},
+    {"name": "hvac",          "cost": 10000, "lifespan_years": 15},
+    {"name": "water_heater",  "cost": 2000,  "lifespan_years": 12},
+    {"name": "appliances",    "cost": 5000,  "lifespan_years": 12},
+    {"name": "exterior_paint","cost": 6000,  "lifespan_years": 10}
+  ],
+
+  "for_sale": [
+    {"address": "Sample Home A", "beds": 3, "baths": 2, "sqft": 1750, "price": 425000,
+     "hoa_monthly": 0, "ages": {"roof": 20, "hvac": 12, "water_heater": 4, "appliances": 6, "exterior_paint": 7}},
+    {"address": "Sample Home B", "beds": 3, "baths": 2.5, "sqft": 1900, "price": 465000,
+     "hoa_monthly": 65, "ages": {"roof": 5, "hvac": 3, "water_heater": 3, "appliances": 3, "exterior_paint": 2}}
+  ],
+
+  "for_rent": [
+    {"address": "Sample Rental X", "beds": 3, "baths": 2, "sqft": 1700, "monthly_rent": 2350},
+    {"address": "Sample Rental Y", "beds": 3, "baths": 2.5, "sqft": 1950, "monthly_rent": 2600}
+  ]
+}

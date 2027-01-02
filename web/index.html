@@ -480,7 +480,7 @@
 
     <div class="two">
       <section class="panel"><h2>First month: what you pay</h2><div id="month1"></div></section>
-      <section class="panel"><h2>Up front &amp; big repairs</h2><div id="upfront"></div></section>
+      <section class="panel"><h2>Closing costs &amp; big repairs</h2><div id="upfront"></div></section>
     </div>
 
     <section class="panel" data-show="rentbuy both">
@@ -839,12 +839,12 @@ function renderHouses() {
     shown.map((x, i) => ({name: x.home, color: color(i), values: x.years.map(y => y.buyer_paid_to_date - y.sale_proceeds)})),
     {title: i => `Sell after year ${i + 1}`});
   $("homes").innerHTML = `<table class="data"><thead><tr><th>#</th><th class="l">Home</th><th>Price</th><th>$/sqft</th><th>Cash in</th>
-      <th>Month 1</th><th>Big repairs</th><th>Total paid</th><th>Cash back</th><th>Net cost</th><th>Per month</th></tr></thead><tbody>` +
+      <th>Closing costs</th><th>Month 1</th><th>Big repairs</th><th>Selling costs</th><th>Total paid</th><th>Cash back</th><th>Net cost</th><th>Per month</th></tr></thead><tbody>` +
     r.homes.map((h, i) => { const k = idx(h.home);
       const sw = k > -1 && k < SERIES.length ? `<span class="dot" style="background:var(${SERIES[k]})"></span>` : "";
       return `<tr class="${i === 0 ? "best" : ""}"><td>${i + 1}</td><td class="l">${sw}${esc(h.home)}</td><td>${money(h.price)}</td>
-      <td>${h.price_per_sqft ? money(h.price_per_sqft) : "–"}</td><td>${money(h.cash_in)}</td><td>${money(h.month1)}</td>
-      <td>${money(h.big_repairs)}</td><td>${money(h.total_paid)}</td><td>${money(h.cash_back)}</td>
+      <td>${h.price_per_sqft ? money(h.price_per_sqft) : "–"}</td><td>${money(h.cash_in)}</td><td>${money(h.closing_costs)}</td><td>${money(h.month1)}</td>
+      <td>${money(h.big_repairs)}</td><td>${money(h.selling_costs)}</td><td>${money(h.total_paid)}</td><td>${money(h.cash_back)}</td>
       <td>${money(h.net_cost)}</td><td>${money(h.per_month)}</td></tr>`; }).join("") + "</tbody></table>";
 }
 
@@ -864,9 +864,16 @@ function renderMonth1(d) {
 
 function renderUpfront(d) {
   $("upfront").innerHTML = `<p class="muted" style="margin:0 0 6px">${esc(d.home)}</p><table class="data"><tbody>
-      <tr><td class="l">Cash to buy (down payment + closing)</td><td>${money(d.upfront_buy)}</td></tr>
+      <tr><td class="l">Down payment (${pct(d.down_payment_pct, 0)})</td><td>${money(d.down_payment)}</td></tr>
+      <tr><td class="l">Closing costs (${pct(d.closing_cost_pct)})</td><td>${money(d.closing_costs)}</td></tr>
+      <tr class="total"><td class="l"><b>Cash to buy</b></td><td><b>${money(d.upfront_buy)}</b></td></tr>
       ${usesRent() && d.rental ? `<tr><td class="l">Cash to rent (deposit + broker fee)</td><td>${money(d.upfront_rent)}</td></tr>` : ""}
-      </tbody></table><h3 style="margin-top:16px">Big repairs while you own it</h3>` +
+      </tbody></table>
+      <h3 style="margin-top:16px">Closing costs when you sell</h3><table class="data"><tbody>
+      <tr><td class="l">Agent, transfer tax &amp; prep (${pct(d.selling_cost_pct)})</td><td>${money(d.selling_costs)}</td></tr>
+      </tbody></table>
+      <p class="hint">Buying: lender, title, appraisal and inspection fees. Selling: a share of the
+        ${money(d.years[d.years.length - 1].home_value)} expected sale price in year ${d.years[d.years.length - 1].year}.</p><h3 style="margin-top:16px">Big repairs while you own it</h3>` +
     (d.big_repairs.length ? `<table class="data"><tbody>` + d.big_repairs.map(e =>
       `<tr><td class="l">Year ${e.year}: ${esc(e.item.replace(/_/g, " "))}</td><td>${money(e.cost)}</td></tr>`).join("") + `</tbody></table>`
       : `<p class="muted">None due during your stay.</p>`);

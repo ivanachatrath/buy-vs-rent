@@ -78,7 +78,9 @@ def build_report(sc: Dict, years: Optional[float] = None) -> Dict:
         sqft = sale.get("sqft") or 0
         homes.append({"home": sale["address"], "price": sale["price"],
                       "price_per_sqft": sale["price"] / sqft if sqft else None,
-                      "cash_in": res.upfront_buy, "month1": sum(res.first_month_buy.values()),
+                      "cash_in": res.upfront_buy, "closing_costs": sale["price"] * buy.closing_cost_pct,
+                      "selling_costs": f.home_value * (buy.selling_cost_pct + buy.pre_sale_prep_pct),
+                      "month1": sum(res.first_month_buy.values()),
                       "big_repairs": sum(e["cost"] for e in res.big_item_events),
                       "total_paid": f.buyer_paid_to_date, "cash_back": f.sale_proceeds,
                       "net_cost": net_cost, "per_month": net_cost / months})
@@ -87,6 +89,10 @@ def build_report(sc: Dict, years: Optional[float] = None) -> Dict:
             "price": sale["price"], "rent": rental["monthly_rent"] if rental else None, "monthly_payment": res.monthly_payment,
             "interest_rate": buy.interest_rate, "term_years": buy.term_years,
             "upfront_buy": res.upfront_buy, "upfront_rent": res.upfront_rent,
+            "down_payment": sale["price"] * buy.down_payment_pct, "down_payment_pct": buy.down_payment_pct,
+            "closing_costs": sale["price"] * buy.closing_cost_pct, "closing_cost_pct": buy.closing_cost_pct,
+            "selling_costs": f.home_value * (buy.selling_cost_pct + buy.pre_sale_prep_pct),
+            "selling_cost_pct": buy.selling_cost_pct + buy.pre_sale_prep_pct,
             "first_month_buy": {k: v for k, v in res.first_month_buy.items() if v},
             "first_month_rent": res.first_month_rent,
             "big_repairs": [dict(e, year=(e["month"] - 1) // 12 + 1) for e in res.big_item_events],

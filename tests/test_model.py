@@ -225,6 +225,18 @@ class Report(unittest.TestCase):
         costs = [h["net_cost"] for h in rep["homes"]]
         self.assertEqual(costs, sorted(costs))
 
+    def test_closing_costs_shown_and_counted(self):
+        rep = build_report(self.sc)
+        bd = self.sc["buy_defaults"]
+        for d in rep["details"]:
+            self.assertAlmostEqual(d["closing_costs"], d["price"] * bd["closing_cost_pct"])
+            self.assertAlmostEqual(d["down_payment"] + d["closing_costs"], d["upfront_buy"])
+            sale_value = d["years"][-1]["home_value"]
+            self.assertAlmostEqual(d["selling_costs"],
+                                   sale_value * (bd["selling_cost_pct"] + bd["pre_sale_prep_pct"]))
+        for h in rep["homes"]:
+            self.assertAlmostEqual(h["closing_costs"], h["price"] * bd["closing_cost_pct"])
+
     def test_faster_growth_helps_buying(self):
         for d in build_report(self.sc)["details"]:
             g = d["growth_cases"]

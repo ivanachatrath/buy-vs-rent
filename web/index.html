@@ -182,9 +182,239 @@
   .case .v { font-size: 17px; font-weight: 700; margin: 2px 0; }
   .case .s { font-size: 12px; color: var(--text-secondary); }
   details summary { cursor: pointer; color: var(--blue-ink); margin-top: 10px; font-weight: 500; }
+
+  /* ---------- intro page ---------- */
+  body.intro-open > header, body.intro-open > .layout { display: none; }
+  body:not(.intro-open) > #intro { display: none; }
+  .intro-hero { background: var(--header); color: #fff; padding: 44px 28px 96px; }
+  .intro-inner { max-width: 1120px; margin: 0 auto; }
+  .intro-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 44px; align-items: center; }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 30px; font-weight: 700; }
+  .brand .mark { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+  .intro-hero h1 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 16px; }
+  .intro-hero h1 em { font-style: normal; background: rgba(255,255,255,.18); padding: 0 .18em; border-radius: 8px; }
+  .intro-hero .lede { font-size: 17px; line-height: 1.55; color: rgba(255,255,255,.9); max-width: 32em; margin: 0 0 26px; }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cta { font: inherit; font-size: 16px; font-weight: 700; border-radius: 999px; padding: 12px 24px; cursor: pointer;
+         border: 0; background: #fff; color: var(--blue-strong); box-shadow: 0 4px 14px rgba(0,0,0,.18);
+         transition: transform .15s, box-shadow .15s; }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.22); border: 0; }
+  .cta.ghost { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.45); }
+  .cta.ghost:hover { background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.7); }
+  :root[data-theme="dark"] .cta:not(.ghost) { background: #eef3f8; color: #123f78; }
+  .intro-hero .switch { color: #fff; font-weight: 500; font-size: 14px; }
+  .intro-hero .switch .track { background: rgba(255,255,255,.3); }
+  .intro-hero .switch input:checked + .track { background: rgba(255,255,255,.55); }
+
+  .art { background: var(--surface-1); border-radius: 22px; padding: 14px 14px 10px; box-shadow: 0 18px 50px rgba(8, 30, 60, .28); }
+  .art svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .art-caption { margin: 4px 8px 2px; min-height: 2.9em; color: var(--text-secondary); font-size: 14px; text-align: center; }
+  .art-caption b { color: var(--text-primary); }
+  .house { cursor: pointer; transition: transform .25s ease; }
+  .house:hover, .house:focus-visible, .house.on { transform: translateY(-7px); }
+  .house:focus { outline: none; }
+  .house:focus-visible .body { stroke-width: 4; }
+  .float { animation: drift 7s ease-in-out infinite; opacity: 0; }
+  @keyframes drift { 0% { transform: translateY(14px); opacity: 0; } 20% { opacity: .9; }
+                     80% { opacity: .9; } 100% { transform: translateY(-46px); opacity: 0; } }
+  .sun-coin { animation: spin 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes spin { 0%, 70%, 100% { transform: scaleX(1); } 80% { transform: scaleX(.15); } 90% { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .float, .sun-coin { animation: none; } .float { opacity: .8; } }
+
+  .intro-body { max-width: 1120px; margin: -58px auto 0; padding: 0 28px 48px; position: relative; }
+  .intro-body h2 { font-size: 22px; margin: 40px 0 6px; letter-spacing: -.01em; }
+  .intro-body .sub { color: var(--text-secondary); margin: 0 0 16px; }
+  .pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .pick button { text-align: left; background: var(--surface-1); border: 1px solid var(--border); border-radius: 18px;
+                 padding: 20px 20px 18px; box-shadow: var(--shadow); cursor: pointer; color: var(--text-primary);
+                 transition: transform .18s, border-color .18s, box-shadow .18s; display: flex; flex-direction: column; gap: 8px; }
+  .pick button:hover, .pick button:focus-visible { transform: translateY(-4px); border-color: var(--blue);
+                 box-shadow: 0 10px 28px rgba(16, 42, 80, .14); }
+  .pick .ico { width: 64px; height: 40px; }
+  .pick b { font-size: 17px; }
+  .pick span { color: var(--text-secondary); line-height: 1.45; }
+  .pick .go { margin-top: auto; padding-top: 6px; font-weight: 700; color: var(--blue-strong); }
+  :root[data-theme="dark"] .pick .go { color: var(--blue-ink); }
+
+  .counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .counts .col { background: var(--surface-1); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .counts h3 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .counts h3::before { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--c); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pills span { border-radius: 999px; padding: 5px 12px; font-size: 13px; background: var(--soft); color: var(--ink);
+                transition: transform .15s; cursor: default; }
+  .pills span:hover { transform: scale(1.06); }
+  .col.buy { --c: var(--blue); --soft: var(--blue-soft); --ink: var(--blue-ink); }
+  .col.rent { --c: var(--green); --soft: var(--green-soft); --ink: var(--green-ink); }
+
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; counter-reset: step; }
+  .steps div { padding: 4px 4px 0 52px; position: relative; color: var(--text-secondary); line-height: 1.5; }
+  .steps div::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0;
+                       width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
+                       color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); font-size: 16px; }
+  .steps b { display: block; color: var(--text-primary); font-size: 15px; margin-bottom: 2px; }
+  .intro-foot { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-muted);
+                font-size: 13px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .head-link { color: #fff; font-weight: 600; text-decoration: none; padding: 7px 14px; border-radius: 999px;
+               border: 1px solid rgba(255,255,255,.45); }
+  .head-link:hover { background: rgba(255,255,255,.16); }
+  @media (max-width: 860px) {
+    .intro-top, .pick, .counts, .steps { grid-template-columns: minmax(0, 1fr); }
+    .intro-hero { padding-top: 28px; }
+  }
 </style>
 </head>
 <body>
+<script>if (location.hash !== "#calculator") document.body.classList.add("intro-open");</script>
+<div id="intro">
+  <section class="intro-hero">
+    <div class="intro-inner">
+      <div class="brand">
+        <span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="#fff"/></svg>Buy vs Rent</span>
+        <label class="switch"><input type="checkbox" id="theme-toggle-intro"><span class="track"></span>Dark mode</label>
+      </div>
+      <div class="intro-top">
+        <div>
+          <h1>Should you <em>buy</em> that house, or keep <em>renting</em>?</h1>
+          <p class="lede">Type a ZIP code and a few homes you're looking at. This tool adds up every cost of owning
+            and renting, month by month, and shows which one leaves you with more money,
+            whether you stay 3 years or 20.</p>
+          <div class="cta-row">
+            <button class="cta" data-open="both">Start comparing →</button>
+            <button class="cta ghost" data-open="houses">Just compare two houses</button>
+          </div>
+        </div>
+        <div class="art">
+          <svg viewBox="0 0 600 340" role="img" aria-labelledby="art-title">
+            <title id="art-title">A house for sale and a house for rent, with coins floating above them</title>
+            <!-- ground -->
+            <rect x="0" y="290" width="600" height="50" rx="14" fill="var(--green-soft)"/>
+            <path d="M0 290 H600" stroke="var(--green)" stroke-width="2" opacity=".5"/>
+            <!-- coin in the sky -->
+            <g class="sun-coin">
+              <circle cx="300" cy="62" r="30" fill="#f4b63f" stroke="#d99a1e" stroke-width="4"/>
+              <circle cx="300" cy="62" r="21" fill="none" stroke="#e3a52c" stroke-width="2"/>
+              <text x="300" y="73" text-anchor="middle" font-size="30" font-weight="800" fill="#8a5a00">$</text>
+            </g>
+            <!-- floating dollar signs -->
+            <g font-weight="800" text-anchor="middle">
+              <text class="float" x="120" y="92" font-size="26" fill="var(--blue)" style="animation-delay:0s">$</text>
+              <text class="float" x="215" y="70" font-size="18" fill="var(--blue)" style="animation-delay:2.4s">$</text>
+              <text class="float" x="395" y="78" font-size="20" fill="var(--green)" style="animation-delay:1.2s">$</text>
+              <text class="float" x="490" y="96" font-size="26" fill="var(--green)" style="animation-delay:3.6s">$</text>
+              <text class="float" x="300" y="150" font-size="16" fill="#d99a1e" style="animation-delay:4.8s">$</text>
+            </g>
+            <!-- house A: buy -->
+            <g transform="translate(70 110)">
+              <g class="house" id="house-buy" tabindex="0" role="button" aria-label="The house to buy: show what owning costs">
+                <rect x="125" y="8" width="20" height="44" fill="var(--blue-strong)"/>
+                <polygon points="-12,72 95,0 202,72" fill="var(--blue-strong)" stroke-linejoin="round"/>
+                <rect class="body" x="8" y="70" width="174" height="110" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="2.5"/>
+                <rect x="78" y="114" width="34" height="66" rx="4" fill="var(--blue)"/>
+                <circle cx="104" cy="149" r="2.6" fill="#fff"/>
+                <rect x="26" y="90" width="38" height="32" rx="3" fill="var(--surface-1)" stroke="var(--blue)" stroke-width="2"/>
+                <path d="M45 90v32M26 106h38" stroke="var(--blue)" stroke-width="1.5"/>
+                <rect x="126" y="90" width="38" height="32" rx="3" fill="var(--surface-1)" stroke="var(--blue)" stroke-width="2"/>
+                <path d="M145 90v32M126 106h38" stroke="var(--blue)" stroke-width="1.5"/>
+                <rect x="-30" y="134" width="4" height="46" fill="var(--text-muted)"/>
+                <rect x="-58" y="112" width="60" height="28" rx="6" fill="var(--blue)"/>
+                <text x="-28" y="131" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">BUY</text>
+              </g>
+            </g>
+            <!-- house B: rent -->
+            <g transform="translate(340 110)">
+              <g class="house" id="house-rent" tabindex="0" role="button" aria-label="The house to rent: show what renting costs">
+                <rect x="40" y="8" width="20" height="44" fill="var(--green-strong)"/>
+                <polygon points="-12,72 95,0 202,72" fill="var(--green-strong)"/>
+                <rect class="body" x="8" y="70" width="174" height="110" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2.5"/>
+                <rect x="78" y="114" width="34" height="66" rx="4" fill="var(--green)"/>
+                <circle cx="86" cy="149" r="2.6" fill="#fff"/>
+                <rect x="26" y="90" width="38" height="32" rx="3" fill="var(--surface-1)" stroke="var(--green)" stroke-width="2"/>
+                <path d="M45 90v32M26 106h38" stroke="var(--green)" stroke-width="1.5"/>
+                <rect x="126" y="90" width="38" height="32" rx="3" fill="var(--surface-1)" stroke="var(--green)" stroke-width="2"/>
+                <path d="M145 90v32M126 106h38" stroke="var(--green)" stroke-width="1.5"/>
+                <rect x="214" y="134" width="4" height="46" fill="var(--text-muted)"/>
+                <rect x="186" y="112" width="60" height="28" rx="6" fill="var(--green)"/>
+                <text x="216" y="131" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">RENT</text>
+              </g>
+            </g>
+            <!-- vs badge -->
+            <circle cx="305" cy="238" r="23" fill="var(--surface-1)" stroke="var(--border)" stroke-width="2"/>
+            <text x="305" y="245" text-anchor="middle" font-size="18" font-weight="800" fill="var(--text-secondary)">vs</text>
+            <!-- coin stack and cash -->
+            <g>
+              <ellipse cx="290" cy="286" rx="16" ry="5" fill="#d99a1e"/><ellipse cx="290" cy="281" rx="16" ry="5" fill="#f4b63f" stroke="#d99a1e"/>
+              <ellipse cx="290" cy="276" rx="16" ry="5" fill="#f4b63f" stroke="#d99a1e"/>
+              <rect x="306" y="272" width="38" height="18" rx="3" fill="var(--green)" transform="rotate(-8 325 281)"/>
+              <circle cx="325" cy="281" r="5" fill="none" stroke="#fff" stroke-width="1.5" transform="rotate(-8 325 281)"/>
+            </g>
+            <g id="coin-layer"></g>
+          </svg>
+          <p class="art-caption" id="art-caption">Tap a house to see what each side pays for.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="intro-body">
+    <div class="pick">
+      <button data-open="houses">
+        <svg class="ico" viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20 16 8l14 12v18H2z" fill="var(--blue)"/><path d="M34 20 48 8l14 12v18H34z" fill="var(--s3)"/></svg>
+        <b>Compare two houses</b>
+        <span>Which home costs less to own once you count the mortgage, taxes, repairs and what you get back when you sell?</span>
+        <span class="go">Open →</span>
+      </button>
+      <button data-open="rentbuy">
+        <svg class="ico" viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20 16 8l14 12v18H2z" fill="var(--blue)"/><path d="M34 20 48 8l14 12v18H34z" fill="var(--green)"/></svg>
+        <b>Rent vs buy</b>
+        <span>Buy the home, or rent a similar one and invest the money you would have spent? See who ends up ahead, and when.</span>
+        <span class="go">Open →</span>
+      </button>
+      <button data-open="both">
+        <svg class="ico" viewBox="0 0 64 40" aria-hidden="true"><path d="M0 22 11 12l11 10v16H0z" fill="var(--blue)"/><path d="M21 22 32 12l11 10v16H21z" fill="var(--s3)"/><path d="M42 22 53 12l11 10v16H42z" fill="var(--green)"/></svg>
+        <b>Both</b>
+        <span>The full picture: rank the houses against each other, and test each one against renting.</span>
+        <span class="go">Open →</span>
+      </button>
+    </div>
+
+    <h2>What it counts</h2>
+    <p class="sub">The costs people forget are usually the ones that decide it.</p>
+    <div class="counts">
+      <div class="col buy">
+        <h3>If you buy</h3>
+        <div class="pills">
+          <span>Down payment</span><span>Closing costs</span><span>Mortgage interest</span><span>Equity you build</span>
+          <span>Property tax by ZIP</span><span>Home insurance</span><span>PMI</span><span>HOA fees</span>
+          <span>Maintenance &amp; yard work</span><span>New roof, HVAC, water heater</span><span>Home value growth</span>
+          <span>Selling costs</span><span>Months on the market</span><span>Tax deductions</span>
+        </div>
+      </div>
+      <div class="col rent">
+        <h3>If you rent</h3>
+        <div class="pills">
+          <span>Monthly rent</span><span>Rent increases every year</span><span>Renter's insurance</span>
+          <span>Security deposit</span><span>Breaking the lease</span><span>Investing the down payment</span>
+          <span>Investing what you save each month</span><span>Taxes on investment gains</span>
+        </div>
+      </div>
+    </div>
+
+    <h2>How it works</h2>
+    <p class="sub">Three steps, about two minutes.</p>
+    <div class="steps">
+      <div><b>Type your ZIP code</b>It fills in the local property-tax rate, typical home prices and rents, past price growth and today's mortgage rate.</div>
+      <div><b>Add homes and rentals</b>Enter at least two of each from Zillow, Redfin or any listing site, or start from the sample data.</div>
+      <div><b>See who comes out ahead</b>Charts for every stay length, plus what happens if prices or rents grow slower or faster than expected.</div>
+    </div>
+
+    <div class="intro-foot">
+      <span>Uses free public data from Zillow, the U.S. Census Bureau and Freddie Mac. An estimate, not financial advice.</span>
+      <button class="cta" data-open="both" style="font-size:14px;padding:9px 18px">Start comparing →</button>
+    </div>
+  </div>
+</div>
+
 <header>
   <div class="head-row">
     <div>
@@ -197,6 +427,7 @@
         <button data-mode="rentbuy">Rent vs buy</button>
         <button data-mode="both">Both</button>
       </div>
+      <a class="head-link" href="#welcome">What is this?</a>
       <label class="switch"><input type="checkbox" id="theme-toggle"><span class="track"></span>Dark mode</label>
     </div>
   </div>
@@ -377,6 +608,7 @@ const api = {
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
   $("theme-toggle").checked = t === "dark";
+  $("theme-toggle-intro").checked = t === "dark";
   localStorage.setItem("theme", t);
   if (report) render();
 }
@@ -832,6 +1064,52 @@ async function loadExample() {
   await loadRates();
   selected = 0; rc.status = ""; renderInputs(); run();
 }
+
+/* ---------- intro page ---------- */
+const ART_TEXT = {
+  buy: "<b>Buying:</b> down payment, mortgage, tax, insurance and repairs. But every payment builds equity, and the home can grow in value.",
+  rent: "<b>Renting:</b> rent goes up every year. But your down payment stays invested, and you can leave when the lease ends.",
+};
+function showIntro(on) {
+  document.body.classList.toggle("intro-open", on);
+  window.scrollTo(0, 0);
+  if (!on && report) render();
+}
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
+  setMode(b.dataset.open);
+  if (location.hash === "#calculator") showIntro(false); else location.hash = "calculator";
+}));
+window.addEventListener("hashchange", () => showIntro(location.hash !== "#calculator"));
+$("theme-toggle-intro").addEventListener("change", e => setTheme(e.target.checked ? "dark" : "light"));
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function popCoins(cx) {
+  if (calm.matches) return;
+  const NS = "http://www.w3.org/2000/svg", layer = $("coin-layer");
+  for (let i = 0; i < 7; i++) {
+    const g = document.createElementNS(NS, "g");
+    g.innerHTML = `<circle r="11" fill="#f4b63f" stroke="#d99a1e" stroke-width="2.5"/>` +
+      `<text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#8a5a00">$</text>`;
+    layer.appendChild(g);
+    const dx = (Math.random() - .5) * 170, up = 90 + Math.random() * 80, x0 = cx + (Math.random() - .5) * 40;
+    g.animate([
+      {transform: `translate(${x0}px, 200px) scale(.4)`, opacity: 0},
+      {transform: `translate(${x0 + dx * .6}px, ${200 - up}px) scale(1)`, opacity: 1, offset: .55},
+      {transform: `translate(${x0 + dx}px, ${200 - up * .7}px) scale(.8)`, opacity: 0},
+    ], {duration: 1100 + Math.random() * 400, delay: i * 60, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both"})
+      .onfinish = () => g.remove();
+  }
+}
+[["buy", 165], ["rent", 435]].forEach(([k, cx]) => {
+  const h = $("house-" + k);
+  const act = () => {
+    document.querySelectorAll(".house").forEach(x => x.classList.toggle("on", x === h));
+    $("art-caption").innerHTML = ART_TEXT[k];
+    popCoins(cx);
+  };
+  h.addEventListener("click", act);
+  h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
+});
 window.addEventListener("resize", () => report && render());
 setMode(mode);
 api.init().then(loadExample).catch(e => {

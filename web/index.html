@@ -566,7 +566,9 @@ const loadScript = src => new Promise((ok, fail) => {
 const api = {
   mode: null, py: null,
   async init() {
-    try {
+    // only the local Python server has /api; skip the check on a static host like GitHub Pages
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    if (local) try {
       const r = await fetch("/api/status");
       if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
         this.mode = "server"; rc.hasKey = (await r.json()).rentcast_key; return;
@@ -978,7 +980,7 @@ async function zipRecord(zip) {
   return zipFiles[p][zip] || null;
 }
 
-let zipTimer = null;
+let zipTimer = null, taxBeforeZip = null;
 function zipChanged() {
   clearTimeout(zipTimer);
   zipTimer = setTimeout(async () => {
@@ -987,7 +989,17 @@ function zipChanged() {
     const rec = await zipRecord(zip);
     if (String(scenario.zip).trim() !== zip) return;          // typed on meanwhile
     zipInfo = {zip, rec};
+    const TAX = "buy_defaults.property_tax_rate";
+    if (!(rec && rec.tax) && filled[TAX] && filled[TAX].startsWith("ZIP ")) {
+      // the rate on screen came from a different ZIP: put back the rate from before any ZIP lookup
+      delete filled[TAX];
+      setVal("buy_defaults", "property_tax_rate", taxBeforeZip);
+      const el = $("f-buy_defaults-property_tax_rate");
+      if (el) { el.value = round(taxBeforeZip * 100, 3); el.closest(".field").querySelector(".tag")?.remove(); }
+      run();
+    }
     if (rec && rec.tax) {
+      if (!(filled[TAX] || "").startsWith("ZIP ")) taxBeforeZip = getVal("buy_defaults", "property_tax_rate");
       setVal("buy_defaults", "property_tax_rate", rec.tax);
       filled["buy_defaults.property_tax_rate"] = `ZIP ${zip}: median tax paid ÷ median home value (Census ACS)`;
       const el = $("f-buy_defaults-property_tax_rate");

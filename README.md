@@ -45,3 +45,12 @@ python3 run.py scenarios/example.json --years 10   # command-line report
 ```
 
 No installs needed (Python standard library only). The sample listings are made-up numbers.
+
+## Tests
+
+The math is checked against numbers worked out by hand (mortgage payments, amortization, PMI, taxes,
+selling costs, rent increases, lease-break penalties, investment growth):
+
+```bash
+python3 -m unittest discover tests -v
+```

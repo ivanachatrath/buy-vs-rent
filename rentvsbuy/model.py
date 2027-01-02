@@ -221,7 +221,9 @@ def simulate(buy: BuyInputs, rent: RentInputs, a: Assumptions) -> Result:
         buyer_cost = sum(costs.values())
 
         # --- renting
-        rent_now = rent.monthly_rent * (1 + rent.annual_increase) ** ((m - 1) // rent.lease_term_months)
+        # rent changes when a lease renews, by the yearly increase for however long the lease was
+        renewals = (m - 1) // rent.lease_term_months
+        rent_now = rent.monthly_rent * (1 + rent.annual_increase) ** (renewals * rent.lease_term_months / 12)
         rent_costs = {"rent": rent_now,
                       "renter's insurance": rent.renters_insurance_annual * infl / 12}
         renter_cost = sum(rent_costs.values())
@@ -245,7 +247,9 @@ def simulate(buy: BuyInputs, rent: RentInputs, a: Assumptions) -> Result:
 
         if m % 12 == 0 or m == months:
             # --- cash out: buyer sells
-            carrying = buy.months_on_market * (pmt + costs["property tax"] + costs["home insurance"]
+            # While the home is listed, only mortgage interest is a cost: the principal part of
+            # those payments comes back at the sale as a smaller loan to pay off.
+            carrying = buy.months_on_market * (balance * r + costs["property tax"] + costs["home insurance"]
                                                + costs["HOA"] + costs["PMI"])
             sell_costs = home_value * (buy.selling_cost_pct + buy.pre_sale_prep_pct)
             gain = home_value - sell_costs - (buy.price + improvements)

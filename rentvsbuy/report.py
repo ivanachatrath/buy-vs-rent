@@ -33,6 +33,16 @@ def growth_cases(buy, rent, a):
     return out
 
 
+def check_inputs(buy, rent) -> None:
+    """Stop with a plain message on values the math can't handle."""
+    if not 0 <= buy.down_payment_pct <= 1:
+        raise ValueError("Down payment must be between 0% and 100%.")
+    if buy.term_years < 1:
+        raise ValueError("Loan term must be at least 1 year.")
+    if rent is not None and rent.lease_term_months < 1:
+        raise ValueError("Lease length must be at least 1 month.")
+
+
 def build_report(sc: Dict, years: Optional[float] = None) -> Dict:
     if not sc.get("for_sale"):
         raise ValueError("Add at least one home for sale.")
@@ -43,6 +53,11 @@ def build_report(sc: Dict, years: Optional[float] = None) -> Dict:
     warnings = [f"Fewer than 2 {'homes for sale' if k == 'for_sale' else 'rentals'} — "
                 f"add another comparable listing for a fairer read."
                 for k in ("for_sale", "for_rent") if len(sc[k]) < 2 and (k == "for_sale" or has_rentals)]
+
+    for sale in sc["for_sale"]:
+        check_inputs(build_buy(sc, sale), None)
+    for rental in sc["for_rent"]:
+        check_inputs(build_buy(sc, sc["for_sale"][0]), build_rent(sc, rental))
 
     combos = []
     for sale, rental, res in (run_all(sc, years) if has_rentals else []):
